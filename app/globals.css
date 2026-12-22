@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+:root {
+  --color-forest: #1f3d2b;
+  --color-forest-hover: #162e20;
+  --color-forest-soft: #ebf1ec;
+  --color-cream: #faf6ec;
+  --color-cream-deep: #f2ead7;
+  --color-surface: #fffdf8;
+  --color-turmeric: #d9a21b;
+  --color-turmeric-soft: #fbf1d6;
+  --color-earth: #2b2118;
+  --color-earth-muted: #665748;
+  --color-border-soft: #e7dfcb;
+}
+
+@theme inline {
+  --color-forest: var(--color-forest);
+  --color-forest-hover: var(--color-forest-hover);
+  --color-forest-soft: var(--color-forest-soft);
+  --color-cream: var(--color-cream);
+  --color-cream-deep: var(--color-cream-deep);
+  --color-surface: var(--color-surface);
+  --color-turmeric: var(--color-turmeric);
+  --color-turmeric-soft: var(--color-turmeric-soft);
+  --color-earth: var(--color-earth);
+  --color-earth-muted: var(--color-earth-muted);
+  --color-border-soft: var(--color-border-soft);
+
+  --font-heading: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-cream);
+  color: var(--color-earth);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.015em;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-up {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* Rich HTML content rendered from WooCommerce product descriptions */
+.woo-prose p {
+  margin-bottom: 0.85rem;
+  line-height: 1.7;
+}
+
+.woo-prose ul,
+.woo-prose ol {
+  margin-bottom: 0.85rem;
+  padding-left: 1.25rem;
+}
+
+.woo-prose ul {
+  list-style-type: disc;
+}
+
+.woo-prose ol {
+  list-style-type: decimal;
+}
+
+.woo-prose li {
+  margin-bottom: 0.35rem;
+  line-height: 1.65;
+}
+
+/* ---------- Redesign: depth + motion utilities ---------- */
+
+/* 3D tilt for product imagery (see components/visual/Tilt3D.tsx) */
+.tilt-3d {
+  perspective: 900px;
+}
+.tilt-3d__inner {
+  --rx: 0deg;
+  --ry: 0deg;
+  --gx: 30%;
+  --gy: 20%;
+  --lift: 0;
+  position: relative;
+  height: 100%;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transform-style: preserve-3d;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  box-shadow: 0 calc(6px + var(--lift) * 14px) calc(14px + var(--lift) * 26px)
+    rgba(43, 33, 24, calc(0.06 + var(--lift) * 0.1));
+  border-radius: inherit;
+  will-change: transform;
+}
+.tilt-3d__glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    rgba(255, 253, 248, 0.42),
+    rgba(255, 253, 248, 0) 55%
+  );
+  opacity: var(--lift);
+  transition: opacity 0.35s ease;
+  mix-blend-mode: soft-light;
+}
+
+/* Floating pack in illustrated tiles */
+@keyframes packFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.pack-float {
+  animation: packFloat 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt-3d__inner { transform: none !important; }
+  .pack-float { animation: none !important; }
+}

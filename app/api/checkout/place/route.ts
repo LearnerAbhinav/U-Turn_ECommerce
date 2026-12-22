@@ -1,0 +1,106 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { clearCoCart, getCoCart } from "@/lib/cocart/client";
+import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
+
+const checkoutSchema = z.object({
+  name: z.string().trim().min(2, "Please enter your name").max(80),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Please enter a valid 10-digit mobile number"),
+  email: z.string().trim().email("Please enter a valid email").or(z.literal("")).optional(),
+  address1: z.string().trim().min(5, "Please enter your full address").max(200),
+  city: z.string().trim().min(2, "Please enter your city").max(60),
+  state: z.string().trim().min(2, "Please enter your state").max(60),
+  pincode: z.string().trim().regex(/^\d{6}$/, "Please enter a valid 6-digit pincode"),
+});
+
+/**
+ * Creates a COD order in WooCommerce via the REST API, server side.
+ * The customer never leaves the website.
+ */
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null);
+  const parsed = checkoutSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { ok: false, message: parsed.error.issues[0]?.message ?? "Please check your details" },
+      { status: 400 }
+    );
+  }
+  const d = parsed.data;
+
+  const cartKey = await getCartKeyFromCookie();
+  const cart = await getCoCart(cartKey);
+  if (!cart.ok || cart.cart.items.length === 0) {
+    return NextResponse.json({ ok: false, message: "Your cart is empty" }, { status: 400 });
+  }
+
+  const base = (process.env.WC_BASE_URL ?? "").replace(/\/+$/, "");
+  const key = process.env.WC_CONSUMER_KEY ?? "";
+  const secret = process.env.WC_CONSUMER_SECRET ?? "";
+  if (!base || !key || !secret) {
+    return NextResponse.json(
+      { ok: false, message: "Order service is not configured. Please try again later." },
+      { status: 503 }
+    );
+  }
+
+  const [firstName, ...rest] = d.name.split(/\s+/);
+  const address = {
+    first_name: firstName,
+    last_name: rest.join(" ") || "-",
+    address_1: d.address1,
+    city: d.city,
+    state: d.state,
+    postcode: d.pincode,
+    country: "IN",
+    phone: d.phone,
+    email: d.email || "",
+  };
+
+  const orderPayload = {
+    status: "processing",
+    payment_method: "cod",
+    payment_method_title: "Cash on Delivery",
+    set_paid: false,
+    billing: address,
+    shipping: address,
+    line_items: cart.cart.items.map((item) => ({
+      product_id: item.productId,
+      quantity: item.quantity,
+      // Uses cart-computed prices so Green Member pricing is kept.
+      subtotal: item.lineSubtotal.toFixed(2),
+      total: item.lineTotal.toFixed(2),
+    })),
+    customer_note: "Website checkout (COD)",
+  };
+
+  let res: Response;
+  try {
+    res = await fetch(`${base}/wp-json/wc/v3/orders`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`,
+      },
+      body: JSON.stringify(orderPayload),
+      cache: "no-store",
+    });
+  } catch {
+    return NextResponse.json(
+      { ok: false, message: "Order could not be placed right now. Please try again." },
+      { status: 502 }
+    );
+  }
+
+  const order = (await res.json().catch(() => null)) as { id?: number; number?: string; message?: string } | null;
+  if (!res.ok || !order?.id) {
+    return NextResponse.json(
+      { ok: false, message: order?.message || "Order could not be placed. Please try again." },
+      { status: 502 }
+    );
+  }
+
+  if (cartKey) await clearCoCart(cartKey);
+
+  return NextResponse.json({ ok: true, orderId: order.id, orderNumber: order.number ?? String(order.id) });
+}

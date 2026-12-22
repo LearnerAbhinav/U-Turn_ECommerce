@@ -1,0 +1,19 @@
+<svg width="800" height="640" viewBox="0 0 800 640" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="storyBg" x1="0" y1="0" x2="800" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2EAD7"/>
+      <stop offset="60%" stop-color="#E7EFE9"/>
+      <stop offset="100%" stop-color="#D9E5DC"/>
+    </linearGradient>
+    <pattern id="grainGrid" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
+      <path d="M60 22C74 36 78 56 70 74C56 70 48 52 60 22Z" fill="#1F3D2B" fill-opacity="0.06"/>
+      <circle cx="96" cy="92" r="2.5" fill="#D9A21B" fill-opacity="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="640" fill="url(#storyBg)"/>
+  <rect width="800" height="640" fill="url(#grainGrid)"/>
+  <path d="M0 490C180 430 330 450 470 495C610 540 705 510 800 470V640H0V490Z" fill="#1F3D2B" fill-opacity="0.09"/>
+  <path d="M400 455C400 325 465 235 558 180C540 298 488 384 400 455Z" fill="#1F3D2B" fill-opacity="0.16"/>
+  <path d="M400 455C400 340 340 258 258 210C274 318 322 396 400 455Z" fill="#D9A21B" fill-opacity="0.22"/>
+  <path d="M400 480V155" stroke="#1F3D2B" stroke-opacity="0.24" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
