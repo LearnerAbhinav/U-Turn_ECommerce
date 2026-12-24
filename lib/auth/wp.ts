@@ -51,7 +51,11 @@ export async function wpUturn(
       return {
         ok: false,
         status: res.status,
-        message: json?.message || "Something went wrong. Please try again.",
+        message:
+          json?.message ||
+          (res.status >= 500
+            ? "Our store server is busy right now. Please try again in a minute."
+            : "Something went wrong. Please try again."),
       };
     }
     return { ok: true, status: res.status, data: json ?? undefined, url: json?.url };

@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -13,8 +12,10 @@ import { getCategories, getProducts } from "@/lib/woocommerce/client";
 import { ProductCard } from "@/components/product/ProductCard";
 import { CatalogFallback } from "@/components/product/CatalogFallback";
 import { HeroScene } from "@/components/home/HeroScene";
+import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor } from "@/components/visual/PantryPack";
 import { formatInr } from "@/lib/format";
+import { matchStapleCategories, photoByCategory } from "@/lib/catalog-matching";
 
 function TrustIcon({ id }: { id: TrustStripItem["id"] }) {
   switch (id) {
@@ -64,23 +65,30 @@ async function BestsellersSection() {
   );
 }
 
+
 const TILE_TONES = ["bg-cream-deep", "bg-forest-soft", "bg-turmeric-soft"];
 
 async function CategoryShowcase() {
-  const liveCategories = await getCategories();
+  const [liveCategories, products] = await Promise.all([getCategories(), getProducts({ perPage: 100 })]);
+  const matched = liveCategories.ok
+    ? matchStapleCategories(
+        siteConfig.stapleCategories.map((c) => c.slug),
+        liveCategories.data
+      )
+    : new Map();
+  const photos = products.ok ? photoByCategory(products.data) : new Map();
   const liveBySlug = new Map<
     string,
-    { count: number; imageSrc: string | null; imageAlt: string }
+    { slug: string; count: number; imageSrc: string | null; imageAlt: string }
   >();
-
-  if (liveCategories.ok) {
-    for (const cat of liveCategories.data) {
-      liveBySlug.set(cat.slug, {
-        count: cat.count,
-        imageSrc: cat.imageSrc,
-        imageAlt: cat.imageAlt,
-      });
-    }
+  for (const [stapleSlug, cat] of matched) {
+    const photo = cat.imageSrc ? { src: cat.imageSrc, alt: cat.imageAlt } : photos.get(cat.id);
+    liveBySlug.set(stapleSlug, {
+      slug: cat.slug,
+      count: cat.count,
+      imageSrc: photo?.src ?? null,
+      imageAlt: photo?.alt ?? cat.name,
+    });
   }
 
   return (
@@ -90,19 +98,26 @@ async function CategoryShowcase() {
         return (
           <Link
             key={cat.slug}
-            href={`/shop?category=${cat.slug}`}
+            href={`/shop?category=${live?.slug ?? cat.slug}`}
             className={`group relative flex w-[42vw] max-w-[180px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl transition-transform duration-300 hover:-translate-y-1 sm:w-auto sm:max-w-none ${
               TILE_TONES[idx % TILE_TONES.length]
             }`}
           >
             <div className="relative flex aspect-square items-end justify-center overflow-hidden">
               {live?.imageSrc ? (
-                <Image
+                <SafeImage
                   src={live.imageSrc}
                   alt={live.imageAlt}
                   fill
                   sizes="(max-width: 640px) 42vw, (max-width: 1024px) 33vw, 16vw"
                   className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                  fallback={
+                    <PantryPack
+                      kind={packKindFor(cat.slug)}
+                      label={cat.label.split(" ")[0]}
+                      className="pack-float mb-1 h-[78%] w-auto drop-shadow-sm"
+                    />
+                  }
                 />
               ) : (
                 <PantryPack

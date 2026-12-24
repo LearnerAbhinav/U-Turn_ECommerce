@@ -261,4 +261,6 @@ export interface CatalogResult<T> {
   totalPages: number;
   source: "wc-v3" | "wc-store" | "unavailable";
   errorMessage?: string;
+  /** True when WooCommerce was unreachable and this came from the last-known-good snapshot. */
+  stale?: boolean;
 }

@@ -1,10 +1,10 @@
 import { GreenMemberStrip } from "./GreenMemberStrip";
-import Image from "next/image";
 import Link from "next/link";
 import { formatInr, stripHtml } from "@/lib/format";
 import type { StoreProduct } from "@/lib/woocommerce/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { Tilt3D } from "@/components/visual/Tilt3D";
+import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor, packLabel } from "@/components/visual/PantryPack";
 
 interface ProductCardProps {
@@ -43,12 +43,21 @@ export function ProductCard({ product }: ProductCardProps) {
           className="relative block aspect-square w-full overflow-hidden rounded-xl bg-cream-deep"
         >
           {primaryImage ? (
-            <Image
+            <SafeImage
               src={primaryImage.src}
               alt={primaryImage.alt || product.name}
               fill
               sizes="(max-width: 640px) 78vw, (max-width: 1024px) 50vw, 25vw"
               className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              fallback={
+            <span className="absolute inset-0 flex items-end justify-center pb-[6%]">
+              <PantryPack
+                kind={packKindFor(product.categories[0]?.slug ?? categoryName)}
+                label={packLabel(product.name)}
+                className="h-[82%] w-auto"
+              />
+            </span>
+              }
             />
           ) : (
             <span className="absolute inset-0 flex items-end justify-center pb-[6%]">

@@ -16,6 +16,13 @@ import type {
   WcV3Product,
   WcV3ProductVariation,
 } from "./types";
+import {
+  categoriesFromSnapshot,
+  productBySlugFromSnapshot,
+  productsFromSnapshot,
+  rememberCategories,
+  rememberProducts,
+} from "./snapshot";
 
 if (typeof dns.setDefaultResultOrder === "function") {
   dns.setDefaultResultOrder("ipv4first");
@@ -371,14 +378,21 @@ export async function getProducts(
 ): Promise<CatalogResult<StoreProduct[]>> {
   try {
     const env = getServerEnv();
-    return await fetchProductsCached(
+    const result = await fetchProductsCached(
       env.WC_BASE_URL,
       env.WC_CONSUMER_KEY,
       env.WC_CONSUMER_SECRET,
       options
     );
+    if (result.ok) void rememberProducts(result.data);
+    return result;
   } catch (error) {
     console.warn("[woocommerce] getProducts failed:", error);
+    const snap = await productsFromSnapshot(options);
+    if (snap) {
+      console.warn("[woocommerce] serving products from last-known-good snapshot");
+      return { ok: true, ...snap, source: "unavailable", stale: true };
+    }
     return {
       ok: false,
       data: [],
@@ -471,13 +485,19 @@ export async function getCategories(): Promise<
 > {
   try {
     const env = getServerEnv();
-    return await fetchCategoriesCached(
+    const result = await fetchCategoriesCached(
       env.WC_BASE_URL,
       env.WC_CONSUMER_KEY,
       env.WC_CONSUMER_SECRET
     );
+    if (result.ok) void rememberCategories(result.data);
+    return result;
   } catch (error) {
     console.warn("[woocommerce] getCategories failed:", error);
+    const snap = await categoriesFromSnapshot();
+    if (snap) {
+      return { ok: true, data: snap, total: snap.length, totalPages: 1, source: "unavailable", stale: true };
+    }
     return {
       ok: false,
       data: [],
@@ -574,14 +594,20 @@ export async function getProductBySlug(
 ): Promise<CatalogResult<StoreProduct | null>> {
   try {
     const env = getServerEnv();
-    return await fetchProductBySlugCached(
+    const result = await fetchProductBySlugCached(
       env.WC_BASE_URL,
       env.WC_CONSUMER_KEY,
       env.WC_CONSUMER_SECRET,
       slug
     );
+    if (result.ok && result.data) void rememberProducts([result.data]);
+    return result;
   } catch (error) {
     console.warn("[woocommerce] getProductBySlug failed:", error);
+    const snap = await productBySlugFromSnapshot(slug);
+    if (snap) {
+      return { ok: true, data: snap, total: 1, totalPages: 1, source: "unavailable", stale: true };
+    }
     return {
       ok: false,
       data: null,

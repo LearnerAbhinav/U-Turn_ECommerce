@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import type { ProductImage } from "@/lib/woocommerce/types";
 import { Tilt3D } from "@/components/visual/Tilt3D";
+import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packLabel, type PackKind } from "@/components/visual/PantryPack";
 
 interface ProductGalleryProps {
@@ -23,7 +23,8 @@ export function ProductGallery({ images, productName, packKind = "pouch" }: Prod
       <Tilt3D className="mx-auto w-full max-w-[560px] rounded-3xl lg:mx-0" max={5}>
       <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-cream-deep">
         {active ? (
-          <Image
+          <SafeImage
+            key={active.src}
             src={active.src}
             alt={active.alt || productName}
             fill
@@ -31,6 +32,11 @@ export function ProductGallery({ images, productName, packKind = "pouch" }: Prod
             loading="eager"
             sizes="(max-width: 768px) 100vw, 50vw"
             className="object-cover"
+            fallback={
+              <div className="flex h-full w-full items-end justify-center pb-[7%]">
+                <PantryPack kind={packKind} label={packLabel(productName)} className="h-[78%] w-auto" />
+              </div>
+            }
           />
         ) : (
           <div className="flex h-full w-full items-end justify-center pb-[7%]">
@@ -61,12 +67,13 @@ export function ProductGallery({ images, productName, packKind = "pouch" }: Prod
                     : "border-border-soft opacity-75 hover:opacity-100"
                 }`}
               >
-                <Image
+                <SafeImage
                   src={img.src}
                   alt={img.alt || `${productName} view ${idx + 1}`}
                   fill
                   sizes="64px"
                   className="object-cover"
+                  fallback={<PantryPack kind={packKind} className="h-full w-full p-1.5" shadow={false} />}
                 />
               </button>
             );

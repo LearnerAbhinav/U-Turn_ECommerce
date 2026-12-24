@@ -7,6 +7,8 @@ import { CatalogFallback } from "@/components/product/CatalogFallback";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ShopFilters } from "@/components/shop/ShopFilters";
 import { formatInr } from "@/lib/format";
+import { matchStapleCategories } from "@/lib/catalog-matching";
+import type { ProductCategory } from "@/lib/woocommerce/types";
 
 export const metadata: Metadata = {
   title: "Shop Pantry Staples",
@@ -14,23 +16,26 @@ export const metadata: Metadata = {
     "Browse homemade Indian pantry staples — chakki atta, cold-pressed oils, A2 ghee, dals, spices, gur, millets, rice, pickles, snacks, and gifts.",
 };
 
-function mergeCategories(
-  live: Array<{ slug: string; name: string; count: number }>
-) {
-  const map = new Map<string, { slug: string; label: string; count: number }>();
-
+function mergeCategories(live: ProductCategory[]) {
+  // Staple tiles first (matched to the real WooCommerce category), then any other live categories.
+  const matched = matchStapleCategories(
+    siteConfig.stapleCategories.map((c) => c.slug),
+    live
+  );
+  const out: Array<{ slug: string; label: string; count: number }> = [];
+  const used = new Set<string>();
   for (const staple of siteConfig.stapleCategories) {
-    map.set(staple.slug, { slug: staple.slug, label: staple.label, count: 0 });
+    const m = matched.get(staple.slug);
+    if (!m || used.has(m.slug)) continue;
+    used.add(m.slug);
+    out.push({ slug: m.slug, label: staple.label, count: m.count });
   }
   for (const cat of live) {
-    const existing = map.get(cat.slug);
-    map.set(cat.slug, {
-      slug: cat.slug,
-      label: cat.name || existing?.label || cat.slug,
-      count: cat.count,
-    });
+    if (used.has(cat.slug) || cat.count === 0 || cat.slug === "uncategorized") continue;
+    used.add(cat.slug);
+    out.push({ slug: cat.slug, label: cat.name, count: cat.count });
   }
-  return Array.from(map.values());
+  return out;
 }
 
 function mapSortToWoo(sort: string): {
@@ -94,7 +99,8 @@ async function ShopResults({
   );
 
   const matchedCategory = activeCategory
-    ? categoriesResult.data.find((c) => c.slug === activeCategory)
+    ? categoriesResult.data.find((c) => c.slug === activeCategory) ??
+      matchStapleCategories([activeCategory], categoriesResult.data).get(activeCategory)
     : undefined;
 
   // If user filtered by a curated category slug that doesn't exist in WooCommerce yet,
@@ -121,7 +127,8 @@ async function ShopResults({
       });
 
   const activeCategoryLabel =
-    mergedCategories.find((c) => c.slug === activeCategory)?.label ??
+    mergedCategories.find((c) => c.slug === (matchedCategory?.slug ?? activeCategory))?.label ??
+    matchedCategory?.name ??
     activeCategory;
 
   return (
@@ -129,7 +136,7 @@ async function ShopResults({
       <aside className="lg:col-span-3" aria-label="Filters">
         <ShopFilters
           categories={mergedCategories}
-          activeCategory={activeCategory}
+          activeCategory={matchedCategory?.slug ?? activeCategory}
           activeSearch={activeSearch}
           activeSort={activeSort}
         />

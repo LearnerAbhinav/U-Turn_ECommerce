@@ -239,7 +239,9 @@ async function cocartFetch(
         cartKey: headerCartKey,
         message: isNoRoute
           ? "Online cart service is currently being configured for this storefront."
-          : wpErr?.message || `Cart request failed (${res.status}).`,
+          : res.status >= 500
+            ? STORE_BUSY_MESSAGE
+            : wpErr?.message || `Cart request failed (${res.status}).`,
       };
     }
 
@@ -263,21 +265,22 @@ async function cocartFetch(
       cart: normalized,
       cartKey: normalized.cartKey,
     };
-  } catch (error) {
+  } catch {
     return {
       ok: false,
       code: "CART_ERROR",
       cart: emptyCart(options.cartKey ?? null),
       cartKey: options.cartKey ?? null,
-      message:
-        error instanceof Error
-          ? error.message
-          : "Unable to reach cart service.",
+      // Network error or timeout: WordPress is down or slow. Show a calm message, not "fetch failed".
+      message: STORE_BUSY_MESSAGE,
     };
   } finally {
     clearTimeout(timeout);
   }
 }
+
+const STORE_BUSY_MESSAGE =
+  "Our store server is busy right now. Your cart is safe. Please try again in a minute.";
 
 export async function getCoCart(cartKey: string | null): Promise<CoCartCallResult> {
   if (!cartKey) {
