@@ -4,6 +4,7 @@ import { wpUturn } from "@/lib/auth/wp";
 import { sessionCookie } from "@/lib/auth/session";
 import { CART_COOKIE_NAME, loginMergeCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 const schema = z.object({
   name: z.string().trim().min(1).max(80),
@@ -12,6 +13,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  // Max 5 new accounts per hour per IP: stops fake sign-up floods.
+  const wait = rateLimit("register", clientIp(request), 5, 60 * 60 * 1000);
+  if (wait) return tooManyRequests(wait);
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json(

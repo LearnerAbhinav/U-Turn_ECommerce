@@ -4,6 +4,14 @@ import { clearCoCart, getCoCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
 import { getSessionToken } from "@/lib/auth/session";
 import { wpUturn } from "@/lib/auth/wp";
+import { getProducts } from "@/lib/woocommerce/client";
+import { siteConfig } from "@/config/site";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
+
+// One order at a time per cart: a double-click cannot create two orders.
+type GlobalWithLocks = typeof globalThis & { __uturnCheckoutLocks?: Set<string> };
+const gl = globalThis as GlobalWithLocks;
+const checkoutLocks: Set<string> = gl.__uturnCheckoutLocks ?? (gl.__uturnCheckoutLocks = new Set());
 
 const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(80),
@@ -20,6 +28,9 @@ const checkoutSchema = z.object({
  * The customer never leaves the website.
  */
 export async function POST(request: Request) {
+  // Max 8 order attempts per 10 minutes per IP: stops fake-order flooding.
+  const wait = rateLimit("checkout", clientIp(request), 8, 10 * 60 * 1000);
+  if (wait) return tooManyRequests(wait, "Too many order attempts. Please wait a few minutes.");
   const body = await request.json().catch(() => null);
   const parsed = checkoutSchema.safeParse(body);
   if (!parsed.success) {
@@ -55,9 +66,56 @@ export async function POST(request: Request) {
   }
 
   const cartKey = await getCartKeyFromCookie();
+  if (!cartKey) {
+    return NextResponse.json({ ok: false, message: "Your cart is empty" }, { status: 400 });
+  }
+  if (checkoutLocks.has(cartKey)) {
+    return NextResponse.json(
+      { ok: false, message: "Your order is already being placed. Please wait a moment." },
+      { status: 409 }
+    );
+  }
+  checkoutLocks.add(cartKey);
+  try {
+    return await placeOrder(d, cartKey, customerId, me.data?.user?.email ?? "");
+  } finally {
+    checkoutLocks.delete(cartKey);
+  }
+}
+
+async function placeOrder(
+  d: z.infer<typeof checkoutSchema>,
+  cartKey: string,
+  customerId: number,
+  accountEmail: string
+) {
   const cart = await getCoCart(cartKey);
   if (!cart.ok || cart.cart.items.length === 0) {
     return NextResponse.json({ ok: false, message: "Your cart is empty" }, { status: 400 });
+  }
+
+  // Server-side Green Member minimum: if member prices were applied, the
+  // payable amount must reach the minimum (same rule the cart page shows).
+  const minPayable = siteConfig.commerce.greenMemberMinPayableInr;
+  const payable = cart.cart.items.reduce((sum, i) => sum + i.lineTotal, 0);
+  if (payable < minPayable) {
+    const ids = Array.from(new Set(cart.cart.items.map((i) => i.productId)));
+    const catalog = await getProducts({ includeIds: ids, perPage: Math.min(100, ids.length) });
+    const byId = new Map(catalog.ok ? catalog.data.map((p) => [p.id, p]) : []);
+    const greenApplied = cart.cart.items.some((i) => {
+      const p = byId.get(i.productId);
+      const selling = p ? (p.salePrice ?? p.regularPrice) : null;
+      return selling != null && i.unitPrice < selling - 0.01;
+    });
+    if (greenApplied) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Green Member orders need a minimum of Rs ${minPayable}. Please add a few more items.`,
+        },
+        { status: 400 }
+      );
+    }
   }
 
   const base = (process.env.WC_BASE_URL ?? "").replace(/\/+$/, "");
@@ -80,7 +138,7 @@ export async function POST(request: Request) {
     postcode: d.pincode,
     country: "IN",
     phone: d.phone,
-    email: d.email || me.data?.user?.email || "",
+    email: d.email || accountEmail || "",
   };
 
   const orderPayload = {
@@ -95,6 +153,11 @@ export async function POST(request: Request) {
     line_items: cart.cart.items.map((item) => ({
       product_id: item.productId,
       quantity: item.quantity,
+      // Pack size / variant shown on the order (e.g. "Pack size: 1 kg").
+      meta_data: Object.entries(item.variation ?? {}).map(([k, v]) => ({
+        key: k.replace(/^attribute_(pa_)?/, "").replace(/[-_]/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
+        value: String(v).slice(0, 100),
+      })),
       // Uses cart-computed prices so Green Member pricing is kept.
       subtotal: item.lineSubtotal.toFixed(2),
       total: item.lineTotal.toFixed(2),
@@ -112,6 +175,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify(orderPayload),
       cache: "no-store",
+      signal: AbortSignal.timeout(25000),
     });
   } catch {
     return NextResponse.json(
@@ -128,7 +192,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (cartKey) await clearCoCart(cartKey);
+  await clearCoCart(cartKey);
 
   return NextResponse.json({ ok: true, orderId: order.id, orderNumber: order.number ?? String(order.id) });
 }

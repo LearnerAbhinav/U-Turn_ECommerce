@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getProducts } from "@/lib/woocommerce/client";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 export interface SearchSuggestion {
   id: number;
@@ -13,7 +14,9 @@ export interface SearchSuggestion {
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const q = (searchParams.get("q") ?? "").trim();
+  const q = (searchParams.get("q") ?? "").trim().slice(0, 60);
+  const wait = rateLimit("search", clientIp(request), 120, 60 * 1000);
+  if (wait) return tooManyRequests(wait, "Too many searches. Please wait a moment.");
 
   if (q.length < 2) {
     return NextResponse.json({ ok: true, items: [] satisfies SearchSuggestion[] });

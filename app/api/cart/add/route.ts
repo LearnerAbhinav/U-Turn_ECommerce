@@ -5,15 +5,18 @@ import {
   buildCartJsonResponse,
   getCartKeyFromCookie,
 } from "@/lib/cocart/route-helpers";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 import type { CartApiResponse } from "@/lib/cocart/types";
 
 const addCartSchema = z.object({
   id: z.coerce.number().int().positive(),
   quantity: z.coerce.number().int().min(1).max(99).default(1),
-  variation: z.record(z.string(), z.string()).optional(),
+  variation: z.record(z.string().max(100), z.string().max(100)).optional(),
 });
 
 export async function POST(request: Request) {
+  const wait = rateLimit("cart-add", clientIp(request), 60, 60 * 1000);
+  if (wait) return tooManyRequests(wait, "Too many cart updates. Please wait a moment.");
   let body: unknown;
   try {
     body = await request.json();

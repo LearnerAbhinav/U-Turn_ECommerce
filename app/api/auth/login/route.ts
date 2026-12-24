@@ -5,6 +5,7 @@ import { sessionCookie } from "@/lib/auth/session";
 import { loginMergeCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
 import { CART_COOKIE_NAME } from "@/lib/cocart/client";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 const schema = z.object({
   login: z.string().trim().min(1).max(200),
@@ -12,6 +13,9 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  // Max 10 login tries per 10 minutes per IP: stops password guessing.
+  const wait = rateLimit("login", clientIp(request), 10, 10 * 60 * 1000);
+  if (wait) return tooManyRequests(wait);
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return NextResponse.json({ ok: false, message: "Enter your email and password." }, { status: 400 });

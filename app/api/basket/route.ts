@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionToken } from "@/lib/auth/session";
 import { wpUturn } from "@/lib/auth/wp";
 import { getProducts } from "@/lib/woocommerce/client";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 /** Proxies the member's monthly basket to the uturn-green-member v0.3 REST API. */
 export async function GET() {
@@ -43,6 +44,8 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  const wait = rateLimit("basket", clientIp(request), 30, 10 * 60 * 1000);
+  if (wait) return tooManyRequests(wait);
   const token = await getSessionToken();
   if (!token) {
     return NextResponse.json({ ok: false, message: "Please log in." }, { status: 401 });
