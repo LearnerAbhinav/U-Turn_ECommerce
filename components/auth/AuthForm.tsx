@@ -13,7 +13,9 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
   const rawNext = params.get("next") ?? "/account";
   const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/account";
 
-  const [mode, setMode] = useState<"login" | "register">(initialMode);
+  const [mode, setMode] = useState<"login" | "register">(
+    params.get("mode") === "register" ? "register" : initialMode
+  );
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Check, Lock } from "lucide-react";
 import { formatInr } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
+import { useAuth } from "@/components/auth/AuthProvider";
 
 type Done = { orderNumber: string };
 
@@ -59,6 +61,8 @@ function Steps({ current }: { current: 1 | 2 }) {
 
 export default function CheckoutPage() {
   const { cart } = useCart();
+  const { user, isLoading: authLoading } = useAuth();
+  const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
@@ -77,6 +81,10 @@ export default function CheckoutPage() {
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        if (data.code === "LOGIN_REQUIRED") {
+          router.push("/login?next=/checkout");
+          return;
+        }
         setError(data.message || "Order could not be placed.");
         return;
       }
@@ -135,6 +143,44 @@ export default function CheckoutPage() {
     );
   }
 
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center text-earth-muted" role="status">
+        Loading checkout…
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-14 sm:py-20">
+        <div className="rounded-3xl bg-cream-deep p-8 text-center sm:p-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-forest text-cream">
+            <Lock className="h-6 w-6" aria-hidden="true" />
+          </div>
+          <h1 className="mt-5 font-heading text-4xl font-light text-earth">Log in to place your order</h1>
+          <p className="mt-3 text-base leading-relaxed text-earth-muted">
+            Your cart is saved. Log in or create a free account so you can track your orders and get Green Member prices.
+          </p>
+          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link
+              href="/login?next=/checkout"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-forest px-6 text-sm font-semibold text-cream hover:bg-forest-hover"
+            >
+              Log in
+            </Link>
+            <Link
+              href="/login?mode=register&next=/checkout"
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-forest px-6 text-sm font-semibold text-forest hover:bg-forest-soft"
+            >
+              Create account
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const total = cart.total || cart.subtotal;
 
   return (
@@ -157,7 +203,7 @@ export default function CheckoutPage() {
               <input id="co-phone" name="phone" required inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="10-digit mobile number" placeholder="10-digit mobile" className={inputCls} />
             </Field>
             <Field id="co-email" label="Email (optional)">
-              <input id="co-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" className={inputCls} />
+              <input id="co-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={user.email} className={inputCls} />
             </Field>
           </div>
           <Field id="co-address" label="Address (house, street, area)">

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { clearCoCart, getCoCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
+import { getSessionToken } from "@/lib/auth/session";
+import { wpUturn } from "@/lib/auth/wp";
 
 const checkoutSchema = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(80),
@@ -27,6 +29,30 @@ export async function POST(request: Request) {
     );
   }
   const d = parsed.data;
+
+  // Orders need a customer account: no guest checkout.
+  const token = await getSessionToken();
+  if (!token) {
+    return NextResponse.json(
+      { ok: false, code: "LOGIN_REQUIRED", message: "Please log in or create an account to place your order." },
+      { status: 401 }
+    );
+  }
+  const me = await wpUturn("/auth/me", { token });
+  const customerId = me.data?.user?.id;
+  if (!me.ok || !customerId) {
+    const expired = me.status === 401 || me.status === 403;
+    return NextResponse.json(
+      {
+        ok: false,
+        code: expired ? "LOGIN_REQUIRED" : "AUTH_UNAVAILABLE",
+        message: expired
+          ? "Your session has expired. Please log in again to place your order."
+          : me.message || "Unable to reach the store right now. Please try again.",
+      },
+      { status: expired ? 401 : 503 }
+    );
+  }
 
   const cartKey = await getCartKeyFromCookie();
   const cart = await getCoCart(cartKey);
@@ -54,10 +80,12 @@ export async function POST(request: Request) {
     postcode: d.pincode,
     country: "IN",
     phone: d.phone,
-    email: d.email || "",
+    email: d.email || me.data?.user?.email || "",
   };
 
   const orderPayload = {
+    // Links the order to the customer's account, so it shows under "My orders".
+    customer_id: customerId,
     status: "processing",
     payment_method: "cod",
     payment_method_title: "Cash on Delivery",
