@@ -306,7 +306,8 @@ async function fetchProductsCached(
   consumerSecret: string,
   options: ProductQueryOptions
 ): Promise<CatalogResult<StoreProduct[]>> {
-  "use cache";
+  // Shared across all server instances (Vercel), so the store is not asked again on every cold start.
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("products");
 
@@ -333,6 +334,11 @@ async function fetchProductsCached(
 
   if (useV3) {
     params.set("status", "publish");
+    // Lists never show the long description: ask only for the fields we use (much smaller and faster).
+    params.set(
+      "_fields",
+      "id,name,slug,type,price,regular_price,sale_price,on_sale,purchasable,stock_status,stock_quantity,weight,categories,images,attributes,variations,related_ids,short_description,sku,meta_data,ut_green_member_price"
+    );
     const url = `${baseUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products?${params.toString()}`;
     const res = await fetchWithTimeout(url, {
       headers: {
@@ -429,7 +435,8 @@ async function fetchCategoriesCached(
   consumerKey: string,
   consumerSecret: string
 ): Promise<CatalogResult<ProductCategory[]>> {
-  "use cache";
+  // Shared across all server instances (Vercel), so the store is not asked again on every cold start.
+  "use cache: remote";
   cacheLife("hours");
   cacheTag("categories");
 
@@ -535,7 +542,8 @@ async function fetchProductBySlugCached(
   consumerSecret: string,
   slug: string
 ): Promise<CatalogResult<StoreProduct | null>> {
-  "use cache";
+  // Shared across all server instances (Vercel), so the store is not asked again on every cold start.
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("products", `product-${slug}`);
 
@@ -655,7 +663,8 @@ async function fetchVariationsCached(
   consumerSecret: string,
   productId: number
 ): Promise<ProductVariation[]> {
-  "use cache";
+  // Shared across all server instances (Vercel), so the store is not asked again on every cold start.
+  "use cache: remote";
   cacheLife("hours");
   cacheTag("products");
   const url = `${baseUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products/${productId}/variations?per_page=100&status=publish`;
