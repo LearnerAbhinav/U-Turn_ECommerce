@@ -9,8 +9,12 @@ async function enrichCart(cart: CartState): Promise<CartState> {
   const ids = Array.from(new Set(cart.items.map((i) => i.productId)));
   if (ids.length === 0) return cart;
   try {
-    const res = await getProducts({ includeIds: ids, perPage: Math.min(100, ids.length) });
-    if (!res.ok) return cart;
+    // Extra price info is nice to have, never worth a slow cart: give it at most 4 seconds.
+    const res = await Promise.race([
+      getProducts({ includeIds: ids, perPage: Math.min(100, ids.length) }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    if (!res || !res.ok) return cart;
     const byId = new Map(res.data.map((p) => [p.id, p]));
     return {
       ...cart,

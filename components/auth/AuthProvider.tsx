@@ -66,7 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/me", { cache: "no-store" });
+      const res = await fetch("/api/auth/me", { cache: "no-store", signal: AbortSignal.timeout(20000) });
       apply((await res.json()) as { user: AuthUser | null; membership: Membership | null });
     } catch {
       /* keep current state on network errors */
@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/me", { cache: "no-store" })
+    fetch("/api/auth/me", { cache: "no-store", signal: AbortSignal.timeout(20000) })
       .then((res) => res.json() as Promise<{ user: AuthUser | null; membership: Membership | null }>)
       .then((data) => {
         if (!active) return;

@@ -99,7 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const refreshCart = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch("/api/cart", { cache: "no-store" });
+      const res = await fetch("/api/cart", { cache: "no-store", signal: AbortSignal.timeout(25000) });
       const data = (await res.json()) as CartApiResponse;
       applyResponse(data);
     } catch {
@@ -112,7 +112,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/cart", { cache: "no-store" })
+    // Never wait forever: if the store does not answer in 25 seconds, stop loading and show an error.
+    fetch("/api/cart", { cache: "no-store", signal: AbortSignal.timeout(25000) })
       .then((res) => res.json() as Promise<CartApiResponse>)
       .then((data) => {
         if (!active) return;

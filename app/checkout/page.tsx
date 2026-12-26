@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { Check, Leaf, Lock } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Check, Leaf, Lock, Minus, Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
+import { QuickAdd } from "@/components/checkout/QuickAdd";
 import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor } from "@/components/visual/PantryPack";
 import { formatInr } from "@/lib/format";
@@ -77,8 +78,15 @@ function Steps({ current }: { current: 1 | 2 }) {
 }
 
 export default function CheckoutPage() {
-  const { cart, isLoading: cartLoading } = useCart();
-  const { user, isLoading: authLoading, isMember, membership } = useAuth();
+  const { cart, isLoading: cartLoading, refreshCart, errorMessage: cartError, updateItemQuantity, removeItem, isMutating } = useCart();
+  const { user, isLoading: authLoading, isMember, membership, refresh: refreshAuth } = useAuth();
+  const [slow, setSlow] = useState(false);
+  const waiting = (cartLoading && cart.items.length === 0) || (authLoading && cart.items.length > 0);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [waiting]);
   const membershipConfig = useMembershipConfig();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -163,11 +171,33 @@ export default function CheckoutPage() {
   }
 
   // Wait for the cart (and login) to load before deciding anything, so the page never flashes "empty".
-  if ((cartLoading && cart.items.length === 0) || (authLoading && cart.items.length > 0)) {
+  if (waiting) {
     return (
       <div className="mx-auto max-w-xl px-4 py-20 text-center text-earth-muted" role="status">
         <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-forest/20 border-t-forest" aria-hidden="true" />
         <p className="mt-4 text-sm">Loading checkout…</p>
+        {slow && <p className="mt-2 text-xs">Our store server is a little slow right now. This can take a few more seconds.</p>}
+      </div>
+    );
+  }
+
+  // The store did not answer: say so and offer a retry instead of an empty cart.
+  if (cart.items.length === 0 && cartError) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <h1 className="font-heading text-3xl font-light text-earth sm:text-4xl">We could not load your cart</h1>
+        <p className="mt-3 text-sm text-earth-muted">{cartError}</p>
+        <button
+          type="button"
+          onClick={() => {
+            setSlow(false);
+            void refreshCart();
+            void refreshAuth();
+          }}
+          className="mt-6 inline-flex min-h-[48px] items-center rounded-xl bg-forest px-6 text-sm font-semibold text-cream hover:bg-forest-hover"
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -330,7 +360,7 @@ export default function CheckoutPage() {
             {products.map((item) => {
               const size = Object.values(item.variation ?? {}).filter(Boolean).join(" · ");
               return (
-                <li key={item.itemKey} className="flex items-center gap-4 py-3 first:pt-0">
+                <li key={item.itemKey} className="flex items-start gap-4 py-3.5 first:pt-0">
                   <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border-soft bg-cream-deep">
                     {item.image ? (
                       <SafeImage
@@ -354,8 +384,39 @@ export default function CheckoutPage() {
                       {size ? `${size} · ` : ""}
                       {formatInr(item.unitPrice)} each
                     </p>
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="inline-flex items-center rounded-lg border border-border-soft bg-cream">
+                        <button
+                          type="button"
+                          disabled={isMutating || item.quantity <= Math.max(1, item.minPurchase)}
+                          onClick={() => void updateItemQuantity(item.itemKey, item.quantity - 1)}
+                          aria-label={`Fewer ${item.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center text-earth disabled:opacity-35"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="w-6 text-center text-xs font-bold text-earth" aria-live="polite">{item.quantity}</span>
+                        <button
+                          type="button"
+                          disabled={isMutating || item.quantity >= item.maxPurchase}
+                          onClick={() => void updateItemQuantity(item.itemKey, item.quantity + 1)}
+                          aria-label={`More ${item.name}`}
+                          className="inline-flex h-8 w-8 items-center justify-center text-earth disabled:opacity-35"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isMutating}
+                        onClick={() => void removeItem(item.itemKey)}
+                        className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-medium text-earth-muted hover:bg-cream-deep hover:text-earth disabled:opacity-40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+                      </button>
+                    </div>
                   </div>
-                  <p className="shrink-0 text-sm font-bold text-earth">{formatInr(item.lineTotal)}</p>
+                  <p className="shrink-0 self-start pt-0.5 text-sm font-bold text-earth">{formatInr(item.lineTotal)}</p>
                 </li>
               );
             })}
@@ -374,6 +435,7 @@ export default function CheckoutPage() {
           </ul>
 
           <GreenMemberOptIn compact />
+          <QuickAdd shortfall={shortfall} memberPrices={isMember || Boolean(membershipLine)} />
 
           <dl className="space-y-2.5 border-t border-border-soft pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-earth-muted">Subtotal</dt><dd className="font-semibold text-earth">{formatInr(cart.subtotal)}</dd></div>
@@ -389,12 +451,6 @@ export default function CheckoutPage() {
             <span className="font-semibold text-earth">Total (COD)</span>
             <span className="font-heading text-3xl text-forest">{formatInr(total)}</span>
           </div>
-          {shortfall > 0 && (
-            <p className="rounded-xl bg-turmeric-soft px-4 py-3 text-sm font-semibold text-earth">
-              Green Member orders start at {formatInr(membershipConfig.basketMin)}. Add {formatInr(shortfall)} more,{" "}
-              <Link href="/basket" className="underline underline-offset-2">plan your basket</Link> or remove the membership.
-            </p>
-          )}
           <button
             type="submit"
             disabled={blocked}
@@ -402,6 +458,17 @@ export default function CheckoutPage() {
           >
             {submitting ? "Placing order..." : shortfall > 0 ? `Add ${formatInr(shortfall)} more` : "Place order (Cash on Delivery)"}
           </button>
+          <ul className="grid grid-cols-3 gap-2 text-center text-[11px] font-medium text-earth-muted">
+            <li className="flex flex-col items-center gap-1 rounded-xl bg-cream px-2 py-2.5">
+              <ShieldCheck className="h-4 w-4 text-leaf" aria-hidden="true" /> Secure checkout
+            </li>
+            <li className="flex flex-col items-center gap-1 rounded-xl bg-cream px-2 py-2.5">
+              <Truck className="h-4 w-4 text-leaf" aria-hidden="true" /> Pay on delivery
+            </li>
+            <li className="flex flex-col items-center gap-1 rounded-xl bg-cream px-2 py-2.5">
+              <Leaf className="h-4 w-4 text-leaf" aria-hidden="true" /> Made by SHG women
+            </li>
+          </ul>
           <p className="text-center text-xs leading-relaxed text-earth-muted">
             By placing this order you agree to our{" "}
             <Link href="/policies/terms" className="underline">Terms</Link> and{" "}
