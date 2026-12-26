@@ -10,6 +10,7 @@ import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "./CartProvider";
 import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
+import { QuickAdd } from "@/components/checkout/QuickAdd";
 import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
 
 export function CartDrawer() {
@@ -281,6 +282,7 @@ export function CartDrawer() {
                 </p>
               )}
               <GreenMemberOptIn compact />
+              <QuickAdd shortfall={shortfall} memberPrices={pricing.greenUnlocked} />
               <p className="text-xs leading-relaxed text-earth-muted">
                 {siteConfig.commerce.checkoutNote}
               </p>

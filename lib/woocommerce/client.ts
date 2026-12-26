@@ -139,6 +139,8 @@ function normalizeV3Product(
     relatedIds: Array.isArray(raw.related_ids) ? raw.related_ids : [],
     fssaiLicense: extractFssaiLicense(raw.meta_data, raw.name, raw.slug),
     greenMemberPrice: extractGreenMemberPrice(raw),
+    averageRating: Number(raw.average_rating) || 0,
+    ratingCount: Number(raw.rating_count) || 0,
   };
 }
 
@@ -248,6 +250,8 @@ function normalizeStoreProduct(raw: WcStoreProduct): StoreProduct {
     relatedIds: [],
     fssaiLicense: extractFssaiLicense(undefined, raw.name, raw.slug),
     greenMemberPrice: null,
+    averageRating: Number((raw as unknown as { average_rating?: string }).average_rating) || 0,
+    ratingCount: Number((raw as unknown as { review_count?: number }).review_count) || 0,
   };
 }
 
@@ -337,7 +341,7 @@ async function fetchProductsCached(
     // Lists never show the long description: ask only for the fields we use (much smaller and faster).
     params.set(
       "_fields",
-      "id,name,slug,type,price,regular_price,sale_price,on_sale,purchasable,stock_status,stock_quantity,weight,categories,images,attributes,variations,related_ids,short_description,sku,meta_data,ut_green_member_price"
+      "id,name,slug,type,price,regular_price,sale_price,on_sale,purchasable,stock_status,stock_quantity,weight,categories,images,attributes,variations,related_ids,short_description,sku,meta_data,ut_green_member_price,average_rating,rating_count,featured"
     );
     const url = `${baseUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products?${params.toString()}`;
     const res = await fetchWithTimeout(url, {
@@ -684,6 +688,69 @@ export async function getProductVariations(productId: number): Promise<ProductVa
     return await fetchVariationsCached(env.WC_BASE_URL, env.WC_CONSUMER_KEY, env.WC_CONSUMER_SECRET, productId);
   } catch (error) {
     console.warn("[woocommerce] getProductVariations failed:", error);
+    return [];
+  }
+}
+
+
+/* ---------- Product reviews (WooCommerce) ---------- */
+
+export interface ProductReview {
+  id: number;
+  reviewer: string;
+  rating: number;
+  text: string;
+  date: string;
+  verified: boolean;
+}
+
+interface WcV3Review {
+  id: number;
+  date_created: string;
+  reviewer: string;
+  review: string;
+  rating: number;
+  verified: boolean;
+}
+
+async function fetchReviewsCached(
+  baseUrl: string,
+  consumerKey: string,
+  consumerSecret: string,
+  productId: number
+): Promise<ProductReview[]> {
+  // Shared across all server instances (Vercel), so the store is not asked again on every cold start.
+  "use cache: remote";
+  cacheLife("minutes");
+  cacheTag(`reviews-${productId}`);
+  const url = `${baseUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products/reviews?product=${productId}&status=approved&per_page=50&orderby=date_gmt&order=desc&_fields=id,date_created,reviewer,review,rating,verified`;
+  const res = await fetchWithTimeout(url, {
+    headers: { Authorization: buildBasicAuthHeader(consumerKey, consumerSecret), Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`WooCommerce reviews error: ${res.status}`);
+  const raw = (await res.json()) as WcV3Review[];
+  return raw.map((r) => ({
+    id: r.id,
+    // Show first name + initial only, for privacy.
+    reviewer: (() => {
+      const parts = (r.reviewer || "Customer").trim().split(/\s+/);
+      return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+    })(),
+    rating: Math.max(0, Math.min(5, Number(r.rating) || 0)),
+    text: r.review.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim(),
+    date: r.date_created,
+    verified: Boolean(r.verified),
+  }));
+}
+
+/** Approved reviews for a product, newest first. Empty list on error. */
+export async function getProductReviews(productId: number): Promise<ProductReview[]> {
+  try {
+    const env = getServerEnv();
+    if (!env.WC_CONSUMER_KEY || !env.WC_CONSUMER_SECRET) return [];
+    return await fetchReviewsCached(env.WC_BASE_URL, env.WC_CONSUMER_KEY, env.WC_CONSUMER_SECRET, productId);
+  } catch (error) {
+    console.warn("[woocommerce] getProductReviews failed:", error);
     return [];
   }
 }

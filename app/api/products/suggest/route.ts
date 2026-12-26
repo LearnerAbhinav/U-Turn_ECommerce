@@ -8,6 +8,9 @@ export interface QuickAddItem {
   price: number;
   memberPrice: number | null;
   size: string;
+  slug?: string;
+  rating?: number;
+  ratingCount?: number;
 }
 
 const NOT_SUGGESTED = /green member|registration|subscription|wallet|recharge|sample/i;
@@ -22,10 +25,10 @@ export async function GET() {
         p.type !== "variable" &&
         p.purchasable !== false &&
         p.stockStatus !== "outofstock" &&
-        p.price > 0 &&
+        p.price >= 20 && // skip placeholder prices like Rs 1
         !NOT_SUGGESTED.test(p.name)
     )
-    .slice(0, 16)
+    .slice(0, 20)
     .map((p) => ({
       id: p.id,
       name: p.name,
@@ -33,6 +36,9 @@ export async function GET() {
       price: p.salePrice ?? p.price,
       memberPrice: p.greenMemberPrice ?? null,
       size: p.weight || "",
+      slug: p.slug,
+      rating: p.averageRating ?? 0,
+      ratingCount: p.ratingCount ?? 0,
     }));
   return NextResponse.json({ ok: true, items });
 }

@@ -51,6 +51,8 @@ export interface WcV3MetaData {
 
 export interface WcV3Product {
   id: number;
+  average_rating?: string;
+  rating_count?: number;
   name: string;
   slug: string;
   permalink: string;
@@ -254,6 +256,9 @@ export interface StoreProduct {
   fssaiLicense: string | null;
   /** Green Member price from plugin meta `_ut_green_price`. Null if not set. */
   greenMemberPrice?: number | null;
+  /** Average customer rating (0-5) and number of ratings, from WooCommerce reviews. */
+  averageRating?: number;
+  ratingCount?: number;
 }
 
 export interface CatalogResult<T> {

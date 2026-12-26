@@ -12,6 +12,8 @@ import { ProductCard } from "@/components/product/ProductCard";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { VariantSelector } from "@/components/product/VariantSelector";
 import { packKindFor } from "@/components/visual/PantryPack";
+import { Stars } from "@/components/visual/Stars";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
 
 type ProductPageParams = Promise<{ slug: string }>;
 
@@ -133,11 +135,20 @@ async function ProductDetailContent({
             <h1 className="mt-2 font-heading text-4xl font-light leading-[1.1] text-earth sm:text-5xl">
               {product.name}
             </h1>
-            {product.sku && (
-              <p className="mt-1.5 text-xs text-earth-muted">
-                SKU: {product.sku}
-              </p>
-            )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <a href="#reviews" className="inline-flex items-center gap-1.5 text-sm text-earth-muted hover:text-forest">
+                <Stars value={product.averageRating ?? 0} />
+                {product.ratingCount ? (
+                  <span>
+                    {(product.averageRating ?? 0).toFixed(1)} · {product.ratingCount}{" "}
+                    {product.ratingCount === 1 ? "rating" : "ratings"}
+                  </span>
+                ) : (
+                  <span>Be the first to rate</span>
+                )}
+              </a>
+              {product.sku && <span className="text-xs text-earth-muted">SKU: {product.sku}</span>}
+            </div>
           </div>
 
           <VariantSelector
@@ -236,6 +247,10 @@ async function ProductDetailContent({
           />
         </section>
       )}
+
+      <Suspense fallback={<div className="mt-14 h-64 animate-pulse rounded-3xl bg-cream-deep" />}>
+        <ProductReviews productId={product.id} productSlug={product.slug} />
+      </Suspense>
 
       {relatedResult?.ok && relatedResult.data.length > 0 && (
         <section className="mt-14 border-t border-border-soft pt-10">

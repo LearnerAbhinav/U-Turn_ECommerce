@@ -9,6 +9,8 @@ import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "./CartProvider";
 import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
+import { QuickAdd } from "@/components/checkout/QuickAdd";
+import { TopSellers } from "@/components/checkout/TopSellers";
 import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
 
 export function CartPageView() {
@@ -233,6 +235,9 @@ export function CartPageView() {
                 Clear Entire Cart
               </button>
             </div>
+
+            <QuickAdd layout="grid" shortfall={shortfall} memberPrices={pricing.greenUnlocked} />
+            <TopSellers memberPrices={pricing.greenUnlocked} />
           </div>
 
           <aside className="h-fit rounded-2xl border border-border-soft bg-surface p-6 shadow-xs lg:col-span-4">

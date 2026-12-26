@@ -4,6 +4,7 @@ import { formatInr, stripHtml } from "@/lib/format";
 import type { StoreProduct } from "@/lib/woocommerce/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { Tilt3D } from "@/components/visual/Tilt3D";
+import { Stars } from "@/components/visual/Stars";
 import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor, packLabel } from "@/components/visual/PantryPack";
 
@@ -104,6 +105,13 @@ export function ProductCard({ product }: ProductCardProps) {
         >
           {product.name}
         </Link>
+
+        {product.ratingCount ? (
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-earth-muted">
+            <Stars value={product.averageRating ?? 0} size="h-3.5 w-3.5" />
+            {(product.averageRating ?? 0).toFixed(1)} ({product.ratingCount})
+          </p>
+        ) : null}
 
         {excerpt && (
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-earth-muted">
