@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProducts } from "@/lib/woocommerce/client";
+import { smartSearch } from "@/lib/search/catalog";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 export interface SearchSuggestion {
@@ -22,12 +22,8 @@ export async function GET(request: Request) {
     return NextResponse.json({ ok: true, items: [] satisfies SearchSuggestion[] });
   }
 
-  const result = await getProducts({
-    search: q,
-    perPage: 6,
-    orderby: "title",
-    order: "asc",
-  });
+  // Forgiving search: spelling mistakes and Hindi/Hinglish words still find the right products.
+  const result = await smartSearch(q, 6);
 
   if (!result.ok) {
     return NextResponse.json(

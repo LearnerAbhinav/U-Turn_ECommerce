@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { siteConfig } from "@/config/site";
 import { getCategories, getProducts } from "@/lib/woocommerce/client";
+import { smartSearch } from "@/lib/search/catalog";
 import { CatalogFallback } from "@/components/product/CatalogFallback";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ShopFilters } from "@/components/shop/ShopFilters";
@@ -109,7 +110,9 @@ async function ShopResults({
   const missingRemoteCategory = Boolean(activeCategory && !matchedCategory);
 
   const sortOptions = mapSortToWoo(activeSort);
-  const productsResult = missingRemoteCategory
+  const productsResult = activeSearch
+    ? await searchPage(activeSearch, matchedCategory?.id, currentPage, activeSort)
+    : missingRemoteCategory
     ? {
         ok: categoriesResult.ok,
         data: [],
@@ -264,4 +267,22 @@ export default function ShopPage({
       </Suspense>
     </div>
   );
+}
+
+
+/** Shop search: forgiving matches ranked by relevance (or by the chosen sort), 12 per page. */
+async function searchPage(query: string, categoryId: number | undefined, page: number, sort: string | undefined) {
+  const found = await smartSearch(query, 200);
+  let data = categoryId ? found.data.filter((p) => p.categories.some((c) => c.id === categoryId)) : found.data;
+  if (sort === "price-asc") data = [...data].sort((a, b) => a.price - b.price);
+  else if (sort === "price-desc") data = [...data].sort((a, b) => b.price - a.price);
+  else if (sort === "title") data = [...data].sort((a, b) => a.name.localeCompare(b.name));
+  const perPage = 12;
+  return {
+    ok: found.ok,
+    data: data.slice((page - 1) * perPage, page * perPage),
+    total: data.length,
+    totalPages: Math.max(1, Math.ceil(data.length / perPage)),
+    source: "wc-v3" as const,
+  };
 }
