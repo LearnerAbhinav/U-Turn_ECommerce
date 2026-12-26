@@ -8,6 +8,7 @@ import { QuickAdd } from "@/components/checkout/QuickAdd";
 import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor } from "@/components/visual/PantryPack";
 import { formatInr } from "@/lib/format";
+import { siteConfig } from "@/config/site";
 import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -255,7 +256,8 @@ export default function CheckoutPage() {
   // ₹99 refund credit: worked out by the store when the order is placed; shown here as an estimate.
   const credit = isMember && !hasMembershipInCart ? Math.min(membership?.next_credit ?? 0, cart.total || cart.subtotal) : 0;
   const creditIndex = (membershipConfig.creditSchedule.length - (membership?.credits_left?.length ?? 0)) + 1;
-  const total = Math.max(0, (cart.total || cart.subtotal) - credit);
+  const codFee = siteConfig.commerce.codFeeInr;
+  const total = Math.max(0, (cart.total || cart.subtotal) - credit) + codFee;
 
   const products = cart.items.filter((i) => i.productId !== membershipConfig.productId);
   const shortfall = memberMinimumShortfall(
@@ -327,7 +329,9 @@ export default function CheckoutPage() {
                 <input type="radio" name="payment" value="cod" defaultChecked className="mt-1 h-5 w-5 accent-[#1f3d2b]" />
                 <span>
                   <span className="block font-semibold text-earth">Cash on Delivery</span>
-                  <span className="block text-sm text-earth-muted">Pay when your order arrives.</span>
+                  <span className="block text-sm text-earth-muted">
+                    Pay when your order arrives.{codFee > 0 ? ` + ${formatInr(codFee)} COD charges.` : ""}
+                  </span>
                 </span>
               </label>
               <label className="flex h-full cursor-not-allowed items-start gap-3 rounded-2xl border border-border-soft bg-cream p-4 opacity-60">
@@ -443,6 +447,12 @@ export default function CheckoutPage() {
               <div className="flex justify-between text-forest">
                 <dt>Green Member {formatInr(membership?.fee ?? membershipConfig.fee)} refund ({creditIndex} of {membershipConfig.creditSchedule.length})</dt>
                 <dd className="font-semibold">-{formatInr(credit)}</dd>
+              </div>
+            )}
+            {codFee > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-earth-muted">Cash on Delivery charges</dt>
+                <dd className="font-semibold text-earth">{formatInr(codFee)}</dd>
               </div>
             )}
             <div className="flex justify-between"><dt className="text-earth-muted">Shipping &amp; GST</dt><dd className="text-earth-muted">As per order</dd></div>

@@ -413,6 +413,8 @@ export const siteConfig = {
      * without displaying an unverified threshold promise.
      */
     freeShippingThresholdInr: null as number | null,
+    /** Extra charge added to every Cash on Delivery order (Rs). Not part of the Green Member minimum. */
+    codFeeInr: 56,
     /**
      * Green Member plan (must match the uturn-green-member plugin v0.4):
      * opt in by adding the ₹99 membership product; the ₹99 comes back as credit

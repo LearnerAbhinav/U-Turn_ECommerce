@@ -306,6 +306,12 @@ export function CartPageView() {
                   </dd>
                 </div>
               )}
+              {siteConfig.commerce.codFeeInr > 0 && (
+                <div className="flex items-center justify-between">
+                  <dt className="text-earth-muted">Cash on Delivery charges</dt>
+                  <dd className="font-semibold text-earth">{formatInr(siteConfig.commerce.codFeeInr)}</dd>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <dt className="text-earth-muted">Shipping &amp; GST</dt>
                 <dd className="text-xs font-medium text-earth-muted">
@@ -316,7 +322,7 @@ export function CartPageView() {
 
             <div className="mt-4 flex items-center justify-between text-base font-semibold text-earth">
               <span>Estimated Subtotal</span>
-              <span className="text-forest">{formatInr(Math.max(0, cart.subtotal - nextCredit))}</span>
+              <span className="text-forest">{formatInr(Math.max(0, cart.subtotal - nextCredit) + siteConfig.commerce.codFeeInr)}</span>
             </div>
 
             <p className="mt-3 text-xs leading-relaxed text-earth-muted">

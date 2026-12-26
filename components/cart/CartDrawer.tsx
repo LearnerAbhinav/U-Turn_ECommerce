@@ -270,6 +270,12 @@ export function CartDrawer() {
                   {formatInr(cart.subtotal)}
                 </span>
               </div>
+              {siteConfig.commerce.codFeeInr > 0 && (
+                <div className="flex items-center justify-between text-earth-muted">
+                  <span>Cash on Delivery charges</span>
+                  <span className="font-semibold text-earth">{formatInr(siteConfig.commerce.codFeeInr)}</span>
+                </div>
+              )}
               {pricing.savedVsMrp > 0 && (
                 <div className="flex items-center justify-between font-semibold text-forest">
                   <span>You save</span>

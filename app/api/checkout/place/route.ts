@@ -5,6 +5,7 @@ import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
 import { getSessionToken } from "@/lib/auth/session";
 import { wpUturn } from "@/lib/auth/wp";
 import { getMembershipConfig } from "@/lib/membership/config";
+import { siteConfig } from "@/config/site";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 // One order at a time per cart: a double-click cannot create two orders.
@@ -158,6 +159,11 @@ async function placeOrder(
       subtotal: item.lineSubtotal.toFixed(2),
       total: item.lineTotal.toFixed(2),
     })),
+    // Cash on Delivery charge, shown as its own line on the order and invoice.
+    fee_lines:
+      siteConfig.commerce.codFeeInr > 0
+        ? [{ name: "Cash on Delivery charges", total: siteConfig.commerce.codFeeInr.toFixed(2), tax_status: "none" }]
+        : [],
     customer_note: "Website checkout (COD)",
   };
 
