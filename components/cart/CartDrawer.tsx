@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Minus, Plus, ShoppingBag, Trash2, X, ExternalLink } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { formatInr } from "@/lib/format";
-import { summarizeCartPricing } from "@/lib/cart-pricing";
+import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "./CartProvider";
 import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
@@ -28,6 +28,7 @@ export function CartDrawer() {
   const { isMember } = useAuth();
   const membershipConfig = useMembershipConfig();
   const pricing = summarizeCartPricing(cart, isMember, membershipConfig.productId);
+  const shortfall = memberMinimumShortfall(pricing, membershipConfig.basketMin);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -286,7 +287,15 @@ export function CartDrawer() {
             </div>
 
             <div className="mt-4 flex flex-col gap-2.5">
-              {cart.checkoutUrl ? (
+              {cart.checkoutUrl && shortfall > 0 ? (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center rounded-xl bg-forest/40 px-5 py-3 text-sm font-semibold text-cream"
+                >
+                  Add {formatInr(shortfall)} more to check out
+                </button>
+              ) : cart.checkoutUrl ? (
                 <a
                   href={cart.checkoutUrl}
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-cream shadow-xs transition-colors hover:bg-forest-hover"

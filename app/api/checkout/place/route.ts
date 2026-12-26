@@ -4,6 +4,7 @@ import { clearCoCart, getCoCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
 import { getSessionToken } from "@/lib/auth/session";
 import { wpUturn } from "@/lib/auth/wp";
+import { getMembershipConfig } from "@/lib/membership/config";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 // One order at a time per cart: a double-click cannot create two orders.
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
   }
   checkoutLocks.add(cartKey);
   try {
-    return await placeOrder(d, cartKey, customerId, me.data?.user?.email ?? "");
+    return await placeOrder(d, cartKey, customerId, me.data?.user?.email ?? "", Boolean(me.data?.membership?.is_member));
   } finally {
     checkoutLocks.delete(cartKey);
   }
@@ -85,14 +86,33 @@ async function placeOrder(
   d: z.infer<typeof checkoutSchema>,
   cartKey: string,
   customerId: number,
-  accountEmail: string
+  accountEmail: string,
+  isMember: boolean
 ) {
   const cart = await getCoCart(cartKey);
   if (!cart.ok || cart.cart.items.length === 0) {
     return NextResponse.json({ ok: false, message: "Your cart is empty" }, { status: 400 });
   }
 
-  // Green Member prices and the ₹99 refund credit are worked out by the WordPress plugin (v0.4).
+  // Green Member orders (member, or the ₹99 membership in this cart) must reach the minimum
+  // at member prices. Prices and the ₹99 refund credit are worked out by the WordPress plugin.
+  const membership = await getMembershipConfig();
+  const hasMembership = membership.productId !== null && cart.cart.items.some((i) => i.productId === membership.productId);
+  if (isMember || hasMembership) {
+    const products = cart.cart.items
+      .filter((i) => i.productId !== membership.productId)
+      .reduce((sum, i) => sum + i.lineTotal, 0);
+    if (products < membership.basketMin) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "MEMBER_MINIMUM",
+          message: `Green Member orders start at Rs ${membership.basketMin}. Please add Rs ${Math.ceil(membership.basketMin - products)} more.`,
+        },
+        { status: 400 }
+      );
+    }
+  }
 
   const base = (process.env.WC_BASE_URL ?? "").replace(/\/+$/, "");
   const key = process.env.WC_CONSUMER_KEY ?? "";

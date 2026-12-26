@@ -63,3 +63,12 @@ export function summarizeCartPricing(
     productCount,
   };
 }
+
+/**
+ * Green Member orders (member, or the ₹99 membership in the cart) must reach the
+ * minimum at member prices. Returns how much more is needed, or 0.
+ */
+export function memberMinimumShortfall(pricing: CartPricingSummary, minimum: number): number {
+  if (!pricing.greenUnlocked || pricing.productCount === 0) return 0;
+  return Math.max(0, Math.ceil(minimum - pricing.payableSubtotal));
+}

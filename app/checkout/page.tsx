@@ -7,12 +7,13 @@ import { Check, Leaf, Lock } from "lucide-react";
 import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor } from "@/components/visual/PantryPack";
 import { formatInr } from "@/lib/format";
+import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
 import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
 
-type Done = { orderNumber: string };
+type Done = { orderNumber: string; joined: boolean };
 
 const inputCls =
   "w-full min-h-[50px] rounded-xl border border-border-soft bg-surface px-4 py-3 text-base text-earth placeholder:text-earth-muted/80 focus:border-forest focus:outline-none focus:ring-4 focus:ring-forest/15";
@@ -105,7 +106,7 @@ export default function CheckoutPage() {
         setError(data.message || "Order could not be placed.");
         return;
       }
-      setDone({ orderNumber: data.orderNumber });
+      setDone({ orderNumber: data.orderNumber, joined: cart.items.some((i) => i.productId === membershipConfig.productId) });
       window.scrollTo({ top: 0 });
     } catch {
       setError("Network issue. Please try again.");
@@ -137,6 +138,18 @@ export default function CheckoutPage() {
             </li>
           ))}
         </ol>
+        {done.joined && (
+          <div className="mt-10 rounded-3xl bg-forest p-6 text-left text-cream sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-turmeric">Welcome, Green Member</p>
+              <p className="mt-1.5 font-heading text-2xl">Now set up your monthly basket</p>
+              <p className="mt-1 text-sm text-cream/85">Pick your staples (from {formatInr(membershipConfig.basketMin)}) and a delivery date. It comes every month.</p>
+            </div>
+            <Link href="/basket" className="mt-4 inline-flex min-h-[48px] shrink-0 items-center rounded-xl bg-turmeric px-6 text-sm font-bold text-earth hover:bg-[#e8b32e] sm:mt-0">
+              Set up my basket
+            </Link>
+          </div>
+        )}
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
           <Link href="/shop" className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-forest px-6 text-sm font-semibold text-cream hover:bg-forest-hover">
             Continue shopping
@@ -215,6 +228,11 @@ export default function CheckoutPage() {
   const total = Math.max(0, (cart.total || cart.subtotal) - credit);
 
   const products = cart.items.filter((i) => i.productId !== membershipConfig.productId);
+  const shortfall = memberMinimumShortfall(
+    summarizeCartPricing(cart, isMember, membershipConfig.productId),
+    membershipConfig.basketMin
+  );
+  const blocked = submitting || shortfall > 0;
   const membershipLine = cart.items.find((i) => i.productId === membershipConfig.productId);
   const productCount = products.reduce((n, i) => n + i.quantity, 0);
 
@@ -371,12 +389,18 @@ export default function CheckoutPage() {
             <span className="font-semibold text-earth">Total (COD)</span>
             <span className="font-heading text-3xl text-forest">{formatInr(total)}</span>
           </div>
+          {shortfall > 0 && (
+            <p className="rounded-xl bg-turmeric-soft px-4 py-3 text-sm font-semibold text-earth">
+              Green Member orders start at {formatInr(membershipConfig.basketMin)}. Add {formatInr(shortfall)} more,{" "}
+              <Link href="/basket" className="underline underline-offset-2">plan your basket</Link> or remove the membership.
+            </p>
+          )}
           <button
             type="submit"
-            disabled={submitting}
+            disabled={blocked}
             className="hidden min-h-[52px] w-full items-center justify-center rounded-xl bg-forest px-5 text-base font-semibold text-cream hover:bg-forest-hover disabled:opacity-60 lg:inline-flex"
           >
-            {submitting ? "Placing order..." : "Place order (Cash on Delivery)"}
+            {submitting ? "Placing order..." : shortfall > 0 ? `Add ${formatInr(shortfall)} more` : "Place order (Cash on Delivery)"}
           </button>
           <p className="text-center text-xs leading-relaxed text-earth-muted">
             By placing this order you agree to our{" "}
@@ -393,10 +417,10 @@ export default function CheckoutPage() {
           </div>
           <button
             type="submit"
-            disabled={submitting}
+            disabled={blocked}
             className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-forest px-4 text-base font-semibold text-cream disabled:opacity-60"
           >
-            {submitting ? "Placing order..." : "Place order"}
+            {submitting ? "Placing order..." : shortfall > 0 ? `Add ${formatInr(shortfall)} more` : "Place order"}
           </button>
         </div>
       </form>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, Leaf } from "lucide-react";
 import { formatInr } from "@/lib/format";
-import { summarizeCartPricing } from "@/lib/cart-pricing";
+import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { useMembershipConfig } from "./useMembershipConfig";
@@ -41,7 +41,38 @@ export function GreenMemberOptIn({ compact = false }: { compact?: boolean }) {
   // Safe to read on first render: the card renders nothing until auth has loaded on the client.
   const [optedOut, setOptedOut] = useState(() => typeof window !== "undefined" && readOptOut());
 
-  if (isLoading || isMember || !config.productId || pricing.productCount === 0) return null;
+  if (isLoading || !config.productId || pricing.productCount === 0) return null;
+
+  // Green Member orders need the minimum (at member prices).
+  const shortfall = memberMinimumShortfall(
+    summarizeCartPricing(cart, true, config.productId),
+    config.basketMin
+  );
+  const progress = Math.min(100, (pricing.payableSubtotal / config.basketMin) * 100);
+  const minimumNote = (tone: "dark" | "light") =>
+    shortfall > 0 ? (
+      <div className="mt-3">
+        <div className={`h-1.5 overflow-hidden rounded-full ${tone === "dark" ? "bg-forest/15" : "bg-cream-deep"}`}>
+          <div className="h-full rounded-full bg-leaf" style={{ width: `${progress}%` }} />
+        </div>
+        <p className={`mt-1.5 text-xs font-semibold ${tone === "dark" ? "text-forest" : "text-earth"}`}>
+          Green Member orders start at {formatInr(config.basketMin)}. Add {formatInr(shortfall)} more.{" "}
+          <Link href="/basket" className="underline underline-offset-2">
+            Plan your basket
+          </Link>
+        </p>
+      </div>
+    ) : null;
+
+  // Existing members: only the minimum matters.
+  if (isMember) {
+    return shortfall > 0 ? (
+      <div className={`rounded-2xl border border-turmeric/40 bg-turmeric-soft ${compact ? "p-3.5" : "p-4"}`}>
+        <p className="text-sm font-semibold text-earth">Member prices need a {formatInr(config.basketMin)} order</p>
+        {minimumNote("light")}
+      </div>
+    ) : null;
+  }
 
   const refundText = config.creditSchedule.map((c) => formatInr(c)).join(" + ");
   const orders = config.creditSchedule.length;
@@ -61,6 +92,7 @@ export function GreenMemberOptIn({ compact = false }: { compact?: boolean }) {
               {pricing.greenSaving > 0 && <>Member prices applied: you save {formatInr(pricing.greenSaving)} today. </>}
               Your {formatInr(config.fee)} comes back as {refundText} off your next {orders} orders.
             </p>
+            {minimumNote("dark")}
             <button
               type="button"
               disabled={isMutating}
@@ -110,11 +142,12 @@ export function GreenMemberOptIn({ compact = false }: { compact?: boolean }) {
                 · Save <span className="font-semibold text-forest">{formatInr(pricing.greenSaving)}</span> on this order with member prices
               </li>
             )}
-            <li>· Your own monthly basket, delivered on the date you choose</li>
+            <li>· Your own monthly basket (from {formatInr(config.basketMin)}), delivered on the date you choose</li>
             <li>
               · Get your {formatInr(config.fee)} back: {refundText} off your next {orders} orders
             </li>
           </ul>
+          {minimumNote("light")}
           <div className="mt-3 flex flex-col gap-2">
             <button
               type="button"

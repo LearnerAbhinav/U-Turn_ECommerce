@@ -252,7 +252,7 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
     return {
       label: joining ? "Adding to cart..." : `Join (${formatInr(membershipConfig.fee)}) & order this basket`,
       onClick: joinAndOrder,
-      disabled: joining || lines.length === 0,
+      disabled: joining || lines.length === 0 || !minOk,
     };
   })();
 
@@ -527,8 +527,10 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
               come back here to save the basket for every month.
             </p>
           )}
-          {isMember && !minOk && lines.length > 0 && (
-            <p className="text-xs text-earth-muted">Reach the monthly minimum to save your basket.</p>
+          {!minOk && lines.length > 0 && (
+            <p className="text-xs text-earth-muted">
+              {isMember ? "Reach the monthly minimum to save your basket." : "Reach the minimum to join and order this basket."}
+            </p>
           )}
           <div aria-live="polite">
             {message && <p className="text-sm font-semibold text-forest">{message}</p>}

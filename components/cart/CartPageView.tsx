@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { formatInr } from "@/lib/format";
-import { summarizeCartPricing } from "@/lib/cart-pricing";
+import { memberMinimumShortfall, summarizeCartPricing } from "@/lib/cart-pricing";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "./CartProvider";
 import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
@@ -30,6 +30,8 @@ export function CartPageView() {
   const membershipConfig = useMembershipConfig();
   const pricing = summarizeCartPricing(cart, isMember, membershipConfig.productId);
   const nextCredit = isMember && !pricing.membershipItem ? membership?.next_credit ?? 0 : 0;
+  // Green Member orders need the minimum at member prices.
+  const shortfall = memberMinimumShortfall(pricing, membershipConfig.basketMin);
 
   if (isLoading) {
     return (
@@ -316,7 +318,25 @@ export function CartPageView() {
               {siteConfig.commerce.checkoutNote}
             </p>
 
-            {cart.checkoutUrl && (
+            {cart.checkoutUrl && shortfall > 0 && (
+              <div className="mt-5 space-y-2">
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center rounded-xl bg-forest/40 px-5 py-3 text-sm font-semibold text-cream"
+                >
+                  Add {formatInr(shortfall)} more to check out
+                </button>
+                <Link
+                  href="/basket"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-forest text-sm font-semibold text-forest hover:bg-forest-soft"
+                >
+                  Plan your monthly basket
+                </Link>
+              </div>
+            )}
+
+            {cart.checkoutUrl && shortfall === 0 && (
               <Link
                 href={cart.checkoutUrl}
                 className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-cream shadow-xs transition-colors hover:bg-forest-hover"
@@ -333,12 +353,18 @@ export function CartPageView() {
                 <p className="text-xs text-earth-muted">Subtotal</p>
                 <p className="text-lg font-bold text-forest">{formatInr(cart.subtotal)}</p>
               </div>
-              <Link
-                href={cart.checkoutUrl}
-                className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-forest px-4 text-base font-semibold text-cream"
-              >
-                Checkout
-              </Link>
+              {shortfall > 0 ? (
+                <span className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-forest/40 px-4 text-sm font-semibold text-cream">
+                  Add {formatInr(shortfall)} more
+                </span>
+              ) : (
+                <Link
+                  href={cart.checkoutUrl}
+                  className="inline-flex min-h-[50px] flex-1 items-center justify-center rounded-xl bg-forest px-4 text-base font-semibold text-cream"
+                >
+                  Checkout
+                </Link>
+              )}
             </div>
           )}
         </div>

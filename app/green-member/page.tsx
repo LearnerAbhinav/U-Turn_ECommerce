@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 const steps = [
   {
     title: `Say yes at checkout (${fee})`,
-    body: "In your cart, choose “Yes, make me a Green Member”. Member prices apply to that same order. Prefer not to? Just continue: nothing changes.",
+    body: `In your cart, choose “Yes, make me a Green Member” on an order of ${formatInr(gm.basketMinInr)} or more (at member prices). Member prices apply to that same order. Prefer not to? Just continue: nothing changes.`,
   },
   {
     title: "Plan your monthly basket",
@@ -40,8 +40,8 @@ const faqs = [
     `As credit on your next ${refundOrders} orders: ${refundParts}. It starts after your joining order is delivered and shows on each order.`,
   ],
   [
-    "Is there a minimum for the monthly basket?",
-    `Yes. Your monthly basket must be at least ${formatInr(gm.basketMinInr)} at member prices.`,
+    "Is there a minimum order?",
+    `Yes. Every Green Member order, including your first order and your monthly basket, must be at least ${formatInr(gm.basketMinInr)} at member prices. Not a member? Then there is no minimum.`,
   ],
   [
     "When can I change my basket or delivery date?",

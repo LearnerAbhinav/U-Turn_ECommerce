@@ -313,7 +313,7 @@ export default function HomePage() {
           </div>
           <ol className="lg:col-span-6 lg:pt-8">
             {[
-              [`Join for ${formatInr(gm.feeInr)} at checkout`, "Tick “Yes, make me a Green Member” in your cart. Member prices apply on that same order."],
+              [`Join for ${formatInr(gm.feeInr)} at checkout`, `Say “Yes, make me a Green Member” on an order of ${formatInr(gm.basketMinInr)} or more. Member prices apply on that same order.`],
               ["Set your monthly basket", `Pick your staples and a delivery date. Edit anytime until 7 days before delivery. Minimum ${formatInr(gm.basketMinInr)} at member prices.`],
               [`Get your ${formatInr(gm.feeInr)} back`, `${refund} comes off your next ${gm.creditScheduleInr.length} orders.`],
             ].map(([title, body], i) => (
