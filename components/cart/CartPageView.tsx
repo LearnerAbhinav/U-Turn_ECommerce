@@ -160,7 +160,7 @@ export function CartPageView() {
                             </span>
                           )}
                         {item.greenPrice && item.unitPrice <= item.greenPrice && (
-                          <span className="rounded-md bg-forest px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cream">
+                          <span className="rounded-md bg-leaf px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
                             Green Member price
                           </span>
                         )}

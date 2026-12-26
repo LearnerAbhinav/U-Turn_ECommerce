@@ -71,7 +71,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
           <span className="absolute top-3 right-3 left-3 flex flex-wrap items-start justify-between gap-1.5">
             {product.regularPrice > product.price ? (
-              <span className="rounded-full bg-forest px-2.5 py-1 text-[11px] font-semibold text-cream">
+              <span className="rounded-full bg-blossom px-2.5 py-1 text-[11px] font-semibold text-white">
                 {Math.round(((product.regularPrice - product.price) / product.regularPrice) * 100)}% off
               </span>
             ) : (

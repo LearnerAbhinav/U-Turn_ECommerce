@@ -1,3 +1,5 @@
+import { AppStoreBadges } from "@/components/layout/AppStoreBadges";
+import { SocialIcon } from "@/components/visual/BrandIcons";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -232,7 +234,7 @@ export default function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blossom">
               {siteConfig.copy.categoriesEyebrow}
             </p>
             <h2 className="mt-2 font-heading text-3xl font-light text-earth sm:text-5xl lg:text-6xl">
@@ -264,7 +266,7 @@ export default function HomePage() {
       <section className="bg-surface">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8">
           <div className="lg:col-span-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blossom">
               {siteConfig.copy.bestsellersEyebrow}
             </p>
             <h2 className="mt-2 font-heading text-3xl font-light leading-tight text-earth sm:text-5xl">
@@ -292,7 +294,7 @@ export default function HomePage() {
       <section className="overflow-hidden bg-turmeric-soft">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:px-8">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">Green Member</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blossom">Green Member</p>
             <p className="mt-2 whitespace-nowrap font-heading text-[5rem] font-light leading-none tracking-tight text-forest sm:text-[8rem] lg:text-[8.5rem] xl:text-[9.5rem]">
               {formatInr(gm.feeInr)}
             </p>
@@ -343,7 +345,7 @@ export default function HomePage() {
           </svg>
         </div>
         <div className="lg:col-span-6 lg:pl-8">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blossom">
             {siteConfig.copy.storyEyebrow}
           </p>
           <h2 className="mt-2 font-heading text-3xl font-light leading-tight text-earth sm:text-5xl">
@@ -366,7 +368,7 @@ export default function HomePage() {
       <section className="bg-cream-deep">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-8">
           <div className="lg:col-span-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blossom">
               {siteConfig.copy.newsletterEyebrow}
             </p>
             <h2 className="mt-2 font-heading text-3xl font-light text-earth sm:text-4xl">
@@ -378,18 +380,13 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-3 lg:col-span-6 lg:justify-end">
-            <a href={siteConfig.contact.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center rounded-xl bg-forest px-5 text-sm font-semibold text-cream hover:bg-forest-hover">
-              WhatsApp us
+            <a href={siteConfig.contact.whatsappUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-[#0f7d42] px-5 text-sm font-semibold text-white hover:bg-[#0b6e3a]">
+              <SocialIcon name="WhatsApp" color="#fff" className="h-5 w-5" /> WhatsApp us
             </a>
-            <a href="https://t.me/uturn4nature" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center rounded-xl border border-forest px-5 text-sm font-semibold text-forest hover:bg-forest-soft">
-              Join Telegram
+            <a href="https://t.me/uturn4nature" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-border-soft bg-surface px-5 text-sm font-semibold text-earth hover:border-[#26A5E4]">
+              <SocialIcon name="Telegram" className="h-5 w-5" /> Join Telegram
             </a>
-            <a href={siteConfig.apps.play} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center rounded-xl border border-forest px-5 text-sm font-semibold text-forest hover:bg-forest-soft">
-              Google Play
-            </a>
-            <a href={siteConfig.apps.ios} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center rounded-xl border border-forest px-5 text-sm font-semibold text-forest hover:bg-forest-soft">
-              App Store
-            </a>
+            <AppStoreBadges className="w-full lg:justify-end" />
           </div>
         </div>
       </section>

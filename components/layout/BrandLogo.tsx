@@ -27,7 +27,9 @@ export function BrandLogo({ compact = false }: BrandLogoProps) {
       />
       <span className="flex flex-col leading-none">
         <span className="whitespace-nowrap font-heading text-base font-semibold tracking-tight text-forest sm:text-xl">
-          {siteConfig.brand.name}
+          {/* Logo colours: "4" in blossom pink, "Nature" in leaf green. */}
+          U-Turn<span className="text-blossom">4</span>
+          <span className="text-leaf-ink">Nature</span>
         </span>
         {!compact && (
           <span className="hidden text-[11px] font-medium tracking-wide text-earth-muted sm:block">

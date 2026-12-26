@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { BrandLogo } from "./BrandLogo";
+import { AppStoreBadges } from "./AppStoreBadges";
+import { SocialIcon } from "@/components/visual/BrandIcons";
 
 export function Footer() {
   return (
-    <footer className="mt-auto border-t border-border-soft bg-cream-deep/65">
+    <footer className="mt-auto bg-cream-deep/65">
+      <div className="brand-stripe" aria-hidden="true" />
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
@@ -25,12 +28,19 @@ export function Footer() {
                     title={social.handle}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center rounded-xl border border-border-soft bg-surface px-3.5 text-xs font-medium text-earth-muted transition-colors hover:border-forest/35 hover:text-forest md:min-h-[36px]"
+                    aria-label={`${siteConfig.brand.name} on ${social.label}`}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-soft bg-surface px-3 text-xs font-medium text-earth transition-all hover:-translate-y-0.5 hover:border-forest/35 hover:shadow-sm md:min-h-[38px]"
                   >
+                    <SocialIcon name={social.label} className="h-[18px] w-[18px]" />
                     {social.label}
                   </a>
                 ))}
               </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-earth-muted">Get the app</p>
+              <AppStoreBadges className="mt-2" />
             </div>
           </div>
 
@@ -126,8 +136,9 @@ export function Footer() {
                   href={siteConfig.contact.whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center rounded-xl bg-forest px-4 text-xs font-semibold text-cream hover:bg-forest-hover md:min-h-[36px]"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0f7d42] px-4 text-xs font-semibold text-white hover:bg-[#0b6e3a] md:min-h-[38px]"
                 >
+                  <SocialIcon name="WhatsApp" color="#fff" className="h-4 w-4" />
                   Chat on WhatsApp
                 </a>
               </li>
