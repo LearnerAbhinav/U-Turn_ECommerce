@@ -151,6 +151,7 @@ function extractGreenMemberPrice(raw: WcV3Product): number | null {
 }
 
 function normalizeV3Variation(raw: WcV3ProductVariation): ProductVariation {
+  const green = Number((raw as unknown as { ut_green_member_price?: unknown }).ut_green_member_price);
   const price = parsePrice(raw.price);
   const regularPrice = parsePrice(raw.regular_price) || price;
   const salePrice = raw.sale_price ? parsePrice(raw.sale_price) : null;
@@ -181,6 +182,7 @@ function normalizeV3Variation(raw: WcV3ProductVariation): ProductVariation {
         }
       : null,
     attributes,
+    greenMemberPrice: Number.isFinite(green) && green > 0 ? green : null,
   };
 }
 
@@ -643,5 +645,36 @@ export function getWooDiagnostics(): { restConfigured: boolean } {
     return { restConfigured: isWooRestConfigured(env) };
   } catch {
     return { restConfigured: false };
+  }
+}
+
+
+async function fetchVariationsCached(
+  baseUrl: string,
+  consumerKey: string,
+  consumerSecret: string,
+  productId: number
+): Promise<ProductVariation[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products");
+  const url = `${baseUrl.replace(/\/+$/, "")}/wp-json/wc/v3/products/${productId}/variations?per_page=100&status=publish`;
+  const res = await fetchWithTimeout(url, {
+    headers: { Authorization: buildBasicAuthHeader(consumerKey, consumerSecret), Accept: "application/json" },
+  });
+  if (!res.ok) throw new Error(`WooCommerce variations error: ${res.status}`);
+  const raw = (await res.json()) as WcV3ProductVariation[];
+  return raw.map(normalizeV3Variation);
+}
+
+/** Pack sizes of a variable product (with Green Member prices). Empty list on error. */
+export async function getProductVariations(productId: number): Promise<ProductVariation[]> {
+  try {
+    const env = getServerEnv();
+    if (!env.WC_CONSUMER_KEY || !env.WC_CONSUMER_SECRET) return [];
+    return await fetchVariationsCached(env.WC_BASE_URL, env.WC_CONSUMER_KEY, env.WC_CONSUMER_SECRET, productId);
+  } catch (error) {
+    console.warn("[woocommerce] getProductVariations failed:", error);
+    return [];
   }
 }

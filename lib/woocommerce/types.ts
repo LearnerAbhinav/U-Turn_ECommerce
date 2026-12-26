@@ -221,6 +221,8 @@ export interface ProductVariation {
   weight: string;
   image: ProductImage | null;
   attributes: Record<string, string>;
+  /** Green Member price for this pack size (plugin v0.4.1+). */
+  greenMemberPrice?: number | null;
 }
 
 export interface StoreProduct {
