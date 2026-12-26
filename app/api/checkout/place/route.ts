@@ -196,5 +196,23 @@ async function placeOrder(
 
   await clearCoCart(cartKey);
 
+  // Remember this address for next time (best effort; the order is already placed).
+  try {
+    const { email: _email, ...shipping } = address;
+    void _email;
+    await fetch(`${base}/wp-json/wc/v3/customers/${customerId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Basic ${Buffer.from(`${key}:${secret}`).toString("base64")}`,
+      },
+      body: JSON.stringify({ billing: address, shipping }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch {
+    /* ignore */
+  }
+
   return NextResponse.json({ ok: true, orderId: order.id, orderNumber: order.number ?? String(order.id) });
 }

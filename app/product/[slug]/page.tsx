@@ -1,3 +1,4 @@
+import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -148,6 +149,11 @@ async function ProductDetailContent({
                 )}
               </a>
               {product.sku && <span className="text-xs text-earth-muted">SKU: {product.sku}</span>}
+              <WishlistButton
+                withLabel
+                item={{ id: product.id, slug: product.slug, name: product.name, image: product.images[0]?.src ?? null, price: product.price }}
+                className="min-h-[40px] rounded-lg px-2 text-earth hover:bg-cream-deep"
+              />
             </div>
           </div>
 

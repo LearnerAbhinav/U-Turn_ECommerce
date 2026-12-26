@@ -5,6 +5,7 @@ import type { StoreProduct } from "@/lib/woocommerce/types";
 import { AddToCartButton } from "./AddToCartButton";
 import { Tilt3D } from "@/components/visual/Tilt3D";
 import { Stars } from "@/components/visual/Stars";
+import { WishlistButton } from "@/components/wishlist/WishlistButton";
 import { SafeImage } from "@/components/visual/SafeImage";
 import { PantryPack, packKindFor, packLabel } from "@/components/visual/PantryPack";
 
@@ -38,7 +39,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
   return (
     <article className="group flex h-full flex-col rounded-2xl border border-border-soft bg-surface p-3 transition-colors duration-200 hover:border-forest/40 sm:p-4">
-      <Tilt3D className="rounded-xl">
+      <Tilt3D className="relative rounded-xl">
         <Link
           href={`/product/${product.slug}`}
           className="relative block aspect-square w-full overflow-hidden rounded-xl bg-cream-deep"
@@ -85,6 +86,10 @@ export function ProductCard({ product }: ProductCardProps) {
             ) : null}
           </span>
         </Link>
+        <WishlistButton
+          item={{ id: product.id, slug: product.slug, name: product.name, image: primaryImage?.src ?? null, price: product.price }}
+          className="absolute right-3 bottom-3 h-10 w-10 rounded-full bg-surface/95 shadow-sm backdrop-blur hover:bg-surface"
+        />
       </Tilt3D>
 
       <div className="flex flex-1 flex-col px-1 pt-4 pb-1">

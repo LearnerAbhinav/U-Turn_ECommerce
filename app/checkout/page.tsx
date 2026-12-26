@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lookupPincode } from "@/lib/pincode/lookup";
 import { Check, Leaf, Lock, Minus, Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
 import { QuickAdd } from "@/components/checkout/QuickAdd";
 import { SafeImage } from "@/components/visual/SafeImage";
@@ -78,6 +79,15 @@ function Steps({ current }: { current: 1 | 2 }) {
   );
 }
 
+interface SavedAddress {
+  name: string;
+  phone: string;
+  address1: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
 export default function CheckoutPage() {
   const { cart, isLoading: cartLoading, refreshCart, errorMessage: cartError, updateItemQuantity, removeItem, isMutating } = useCart();
   const { user, isLoading: authLoading, isMember, membership, refresh: refreshAuth } = useAuth();
@@ -93,6 +103,73 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+
+  // Saved address: fill the form from the customer's last order / profile.
+  const formRef = useRef<HTMLFormElement>(null);
+  const applied = useRef(false);
+  const autoFilled = useRef({ city: "", state: "" });
+  const [saved, setSaved] = useState<SavedAddress | null>(null);
+  const [prefilled, setPrefilled] = useState(false);
+  const [pinNote, setPinNote] = useState<string | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetch("/api/account", { cache: "no-store", signal: AbortSignal.timeout(15000) })
+      .then((r) => r.json())
+      .then((d) => {
+        if (active && d?.ok && d.profile?.addressParts) setSaved(d.profile.addressParts as SavedAddress);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+  useEffect(() => {
+    const f = formRef.current;
+    if (!f || !saved || applied.current) return;
+    applied.current = true;
+    const values: Record<string, string> = {
+      name: saved.name,
+      phone: saved.phone,
+      address1: saved.address1,
+      city: saved.city,
+      state: saved.state,
+      pincode: saved.pincode,
+    };
+    let any = false;
+    for (const [name, value] of Object.entries(values)) {
+      const el = f.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (el && !el.value && value) {
+        el.value = value;
+        any = true;
+      }
+    }
+    if (any && saved.address1) setPrefilled(true);
+    // Runs again once the form appears (it waits for the cart and login).
+  }, [saved, waiting, cart.items.length]);
+
+  async function onPincode(pin: string) {
+    const f = formRef.current;
+    if (!f || pin.length !== 6) {
+      setPinNote(null);
+      return;
+    }
+    const hit = await lookupPincode(pin);
+    if (!hit) {
+      setPinNote("We couldn't find this pincode. Please check it, or fill city and state yourself.");
+      return;
+    }
+    setPinNote(null);
+    for (const key of ["city", "state"] as const) {
+      const el = f.elements.namedItem(key) as HTMLInputElement | null;
+      // Don't overwrite what the customer typed themselves.
+      if (el && (!el.value || el.value === autoFilled.current[key])) {
+        el.value = hit[key];
+        autoFilled.current[key] = hit[key];
+      }
+    }
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -281,7 +358,7 @@ export default function CheckoutPage() {
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8" noValidate={false}>
+      <form ref={formRef} onSubmit={onSubmit} className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8" noValidate={false}>
         {/* Left: details */}
         <div className="space-y-6">
           <section className={card} aria-labelledby="co-contact">
@@ -303,21 +380,47 @@ export default function CheckoutPage() {
 
           <section className={card}>
             <SectionTitle n={2} title="Delivery address" />
+            {prefilled && (
+              <p className="-mt-2 mb-4 flex items-center gap-2 rounded-xl bg-leaf-soft px-3 py-2 text-xs font-semibold text-leaf-ink">
+                <Check className="h-4 w-4" aria-hidden="true" /> We filled your saved address. Change anything you need.
+              </p>
+            )}
             <div className="space-y-5">
               <Field id="co-address" label="Address (house, street, area)">
                 <textarea id="co-address" name="address1" required rows={3} autoComplete="street-address" className={inputCls} />
               </Field>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                <Field id="co-pin" label="Pincode">
+                  <input
+                    id="co-pin"
+                    name="pincode"
+                    required
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="postal-code"
+                    pattern="[0-9]{6}"
+                    title="6-digit pincode"
+                    placeholder="6 digits"
+                    onChange={(e) => {
+                      const v = e.currentTarget.value.replace(/\D/g, "").slice(0, 6);
+                      if (v !== e.currentTarget.value) e.currentTarget.value = v;
+                      void onPincode(v);
+                    }}
+                    className={inputCls}
+                  />
+                </Field>
                 <Field id="co-city" label="City">
                   <input id="co-city" name="city" required autoComplete="address-level2" className={inputCls} />
                 </Field>
                 <Field id="co-state" label="State">
                   <input id="co-state" name="state" required autoComplete="address-level1" className={inputCls} />
                 </Field>
-                <Field id="co-pin" label="Pincode">
-                  <input id="co-pin" name="pincode" required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" title="6-digit pincode" className={inputCls} />
-                </Field>
               </div>
+              {pinNote ? (
+                <p className="text-xs font-semibold text-turmeric">{pinNote}</p>
+              ) : (
+                <p className="text-xs text-earth-muted">Type your pincode and we fill city and state for you.</p>
+              )}
             </div>
           </section>
 

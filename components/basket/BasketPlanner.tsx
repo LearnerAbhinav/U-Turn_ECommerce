@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, Check, Leaf, Lock, Minus, Plus, Search, ShoppingBasket, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Leaf, Loader2, Lock, Minus, Pause, Play, Plus, Search, ShoppingBasket, SkipForward, Trash2 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "@/components/cart/CartProvider";
 import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
@@ -19,6 +19,10 @@ interface BasketPayload {
   basket: { delivery_date: string; lines: { product_id: number; quantity: number }[] } | null;
   next_delivery: string | null;
   editable: boolean;
+  /** Plugin v0.4.2+ */
+  paused?: boolean;
+  skipped_next?: boolean;
+  following_delivery?: string;
 }
 
 interface Line {
@@ -72,6 +76,11 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
   );
   const [nextDelivery, setNextDelivery] = useState<string | null>(null);
   const [editable, setEditable] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [skippedNext, setSkippedNext] = useState(false);
+  const [followingDelivery, setFollowingDelivery] = useState<string | null>(null);
+  const [hasSaved, setHasSaved] = useState(false);
+  const [toggling, setToggling] = useState<"pause" | "skip" | null>(null);
   const [serverLoaded, setServerLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -104,6 +113,49 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
     });
   }, [groups, query, category]);
 
+  function applyStatus(data: BasketPayload) {
+    setPaused(Boolean(data.paused));
+    setSkippedNext(Boolean(data.skipped_next));
+    setFollowingDelivery(data.following_delivery ?? null);
+    setHasSaved(Boolean(data.basket && data.basket.lines.length > 0));
+  }
+
+  async function toggle(kind: "pause" | "skip") {
+    setToggling(kind);
+    setError(null);
+    setMessage(null);
+    const body = kind === "pause" ? { paused: !paused } : { skip: !skippedNext };
+    try {
+      const res = await fetch(`/api/basket/${kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(20000),
+      });
+      const data = (await res.json()) as BasketPayload & { ok: boolean; message?: string };
+      if (!data.ok) {
+        setError(data.message ?? "Could not update your basket.");
+        return;
+      }
+      setNextDelivery(data.next_delivery);
+      setEditable(data.editable);
+      applyStatus(data);
+      setMessage(
+        kind === "pause"
+          ? data.paused
+            ? "Deliveries paused. Resume any time."
+            : "Deliveries resumed."
+          : data.skipped_next
+            ? "Next delivery skipped."
+            : "Next delivery is back on."
+      );
+    } catch {
+      setError("Network issue. Please try again.");
+    } finally {
+      setToggling(null);
+    }
+  }
+
   // Members: load the saved basket from the store (it wins over the draft when it has items).
   useEffect(() => {
     if (!user || !isMember) return;
@@ -118,6 +170,7 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
         }
         setNextDelivery(data.next_delivery);
         setEditable(data.editable);
+        applyStatus(data);
         if (data.basket && data.basket.lines.length > 0) {
           setDeliveryDate(data.basket.delivery_date);
           setLines(data.basket.lines.map((l) => ({ productId: l.product_id, quantity: l.quantity })));
@@ -199,6 +252,7 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
       } else {
         setNextDelivery(data.next_delivery);
         setEditable(data.editable);
+        applyStatus(data);
         setMessage("Basket saved. We will deliver it every month on your date.");
       }
     } catch {
@@ -262,7 +316,10 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
         {isMember ? (
           <dl className="grid grid-cols-1 gap-4 rounded-3xl bg-forest p-6 text-cream sm:grid-cols-3">
             {[
-              ["Next delivery", fmtDate(nextDelivery) ?? "Not set"],
+              [
+                "Next delivery",
+                paused ? "Paused" : skippedNext ? `Skipped → ${fmtDate(followingDelivery) ?? "next month"}` : fmtDate(nextDelivery) ?? "Not set",
+              ],
               ["Edit until", editable ? editUntil ?? "—" : "Locked"],
               ["Repeats", dayOfMonth ? `Monthly on day ${dayOfMonth}` : "—"],
             ].map(([k, v]) => (
@@ -272,7 +329,48 @@ export function BasketPlanner({ catalog, categories, catalogOk }: BasketPlannerP
               </div>
             ))}
           </dl>
-        ) : (
+        ) : null}
+        {isMember && hasSaved && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border-soft bg-surface px-5 py-4">
+            <p className="mr-auto text-sm text-earth">
+              {paused
+                ? "Your monthly deliveries are paused."
+                : skippedNext
+                  ? `We will skip ${fmtDate(nextDelivery)}. Your next box comes on ${fmtDate(followingDelivery) ?? "your next date"}.`
+                  : "Going away or still have stock? Skip one month or pause."}
+            </p>
+            {!paused && (
+              <button
+                type="button"
+                onClick={() => toggle("skip")}
+                disabled={toggling !== null || (!editable && !skippedNext)}
+                title={!editable && !skippedNext ? "This delivery is already being prepared" : undefined}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-border-soft px-4 text-sm font-semibold text-earth hover:bg-cream-deep disabled:opacity-50"
+              >
+                {toggling === "skip" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <SkipForward className="h-4 w-4" aria-hidden="true" />}
+                {skippedNext ? "Undo skip" : "Skip next month"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => toggle("pause")}
+              disabled={toggling !== null}
+              className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50 ${
+                paused ? "bg-forest text-cream hover:bg-forest-hover" : "border border-border-soft text-earth hover:bg-cream-deep"
+              }`}
+            >
+              {toggling === "pause" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : paused ? (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Pause className="h-4 w-4" aria-hidden="true" />
+              )}
+              {paused ? "Resume deliveries" : "Pause"}
+            </button>
+          </div>
+        )}
+        {isMember ? null : (
           <div className="flex flex-col gap-3 rounded-3xl bg-forest p-6 text-cream sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-turmeric">

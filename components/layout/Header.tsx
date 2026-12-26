@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Leaf, Loader2, Menu, Search, ShoppingBag, User, X } from "lucide-react";
+import { ArrowRight, Heart, Leaf, Loader2, Menu, Search, ShoppingBag, User, X } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { formatInr } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
@@ -161,6 +161,14 @@ export function Header() {
               <span className="hidden text-sm font-medium xl:inline">Search</span>
             </button>
 
+            <Link
+              href="/wishlist"
+              aria-label="My wishlist"
+              className="hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-earth transition-colors hover:bg-cream-deep hover:text-blossom sm:inline-flex"
+            >
+              <Heart className="h-5 w-5" aria-hidden="true" />
+            </Link>
+
             {!authLoading && (
               <Link
                 href={user ? "/account" : "/login"}
@@ -222,6 +230,16 @@ export function Header() {
                   </Link>
                 </li>
               )}
+              <li>
+                <Link
+                  href="/wishlist"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-base font-medium text-earth transition-colors hover:bg-cream-deep"
+                >
+                  <Heart className="h-5 w-5 text-blossom" aria-hidden="true" />
+                  My wishlist
+                </Link>
+              </li>
             </ul>
           </nav>
         )}

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BadgeCheck, CalendarDays, Leaf } from "lucide-react";
+import { BadgeCheck, CalendarDays, ChevronRight, Leaf, Pencil } from "lucide-react";
+import { ProfileForm, type AddressParts } from "./ProfileForm";
 import { siteConfig } from "@/config/site";
 import { formatInr } from "@/lib/format";
 import { useAuth } from "./AuthProvider";
@@ -96,7 +97,7 @@ function daysLeft(iso: string): number {
 interface AccountData {
   ok: boolean;
   message?: string;
-  profile?: { name: string; email: string; phone: string; address: string };
+  profile?: { name: string; email: string; phone: string; address: string; addressParts?: AddressParts };
   orders?: {
     id: number;
     number: string;
@@ -123,6 +124,8 @@ function formatDate(iso: string): string {
 
 function AccountDetails() {
   const [data, setData] = useState<AccountData | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [savedNote, setSavedNote] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -145,7 +148,48 @@ function AccountDetails() {
   return (
     <>
       <div className="rounded-3xl border border-border-soft bg-surface p-6 shadow-2xs sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-forest">Profile</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-widest text-forest">Profile</p>
+          {!editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(true);
+                setSavedNote(false);
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-forest hover:bg-forest-soft"
+            >
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+            </button>
+          )}
+        </div>
+        {savedNote && !editing && <p className="mt-2 text-sm font-semibold text-leaf-ink">Your details are saved.</p>}
+        {editing ? (
+          <ProfileForm
+            initial={
+              profile.addressParts ?? { name: profile.name, phone: profile.phone, address1: "", city: "", state: "", pincode: "" }
+            }
+            onCancel={() => setEditing(false)}
+            onSaved={(v) => {
+              setEditing(false);
+              setSavedNote(true);
+              setData((d) =>
+                d && d.profile
+                  ? {
+                      ...d,
+                      profile: {
+                        ...d.profile,
+                        name: v.name,
+                        phone: v.phone,
+                        address: [v.address1, v.city, v.state, v.pincode].filter(Boolean).join(", "),
+                        addressParts: v,
+                      },
+                    }
+                  : d
+              );
+            }}
+          />
+        ) : (
         <dl className="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-earth-muted">Name</dt>
@@ -164,6 +208,7 @@ function AccountDetails() {
             <dd className="font-semibold text-earth">{profile.address || "Not added yet"}</dd>
           </div>
         </dl>
+        )}
       </div>
 
       <div className="rounded-3xl border border-border-soft bg-surface p-6 shadow-2xs sm:p-8">
@@ -173,17 +218,22 @@ function AccountDetails() {
         ) : (
           <ul className="mt-4 divide-y divide-border-soft">
             {orders.map((o) => (
-              <li key={o.id} className="py-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold text-earth">Order #{o.number}</p>
-                  <p className="text-sm font-semibold text-forest">{formatInr(o.total)}</p>
-                </div>
-                <p className="mt-1 text-xs text-earth-muted">
-                  {formatDate(o.date_created)} · {STATUS_LABELS[o.status] ?? o.status}
-                </p>
-                <p className="mt-1 text-sm text-earth">
-                  {o.items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}
-                </p>
+              <li key={o.id}>
+                <Link href={`/account/orders/${o.id}`} className="group -mx-3 flex items-center gap-3 rounded-xl px-3 py-4 transition-colors hover:bg-cream-deep">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-earth">Order #{o.number}</p>
+                      <p className="text-sm font-semibold text-forest">{formatInr(o.total)}</p>
+                    </div>
+                    <p className="mt-1 text-xs text-earth-muted">
+                      {formatDate(o.date_created)} · {STATUS_LABELS[o.status] ?? o.status}
+                    </p>
+                    <p className="mt-1 line-clamp-1 text-sm text-earth">
+                      {o.items.map((i) => `${i.name} × ${i.quantity}`).join(", ")}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-earth-muted transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
               </li>
             ))}
           </ul>
