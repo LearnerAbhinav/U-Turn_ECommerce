@@ -5,49 +5,56 @@ import { Tilt3D } from "@/components/visual/Tilt3D";
 import { siteConfig } from "@/config/site";
 import { formatInr } from "@/lib/format";
 
+const gm = siteConfig.commerce.greenMember;
+const fee = formatInr(gm.feeInr);
+const refundParts = gm.creditScheduleInr.map((c) => formatInr(c)).join(" + ");
+const refundOrders = gm.creditScheduleInr.length;
+
 export const metadata: Metadata = {
   title: "Green Member",
-  description:
-    "Shop ₹1,500 or more and unlock Green Member prices on every product for 30 days.",
+  description: `Join for ${fee}: Green Member prices on every product, your own monthly basket, and your ${fee} back on your next ${refundOrders} orders. Optional.`,
 };
 
 const steps = [
   {
-    title: `Shop ${formatInr(siteConfig.commerce.greenMemberThresholdInr)} or more`,
-    body: `Add products worth ${formatInr(siteConfig.commerce.greenMemberThresholdInr)} or more (at regular selling price) to your cart.`,
+    title: `Say yes at checkout (${fee})`,
+    body: "In your cart, choose “Yes, make me a Green Member”. Member prices apply to that same order. Prefer not to? Just continue: nothing changes.",
   },
   {
-    title: "Green prices unlock",
-    body: "Green Member prices apply to the same order, so you save right away.",
+    title: "Plan your monthly basket",
+    body: "Pick your staples and a delivery date. Change them anytime until 7 days before delivery.",
   },
   {
-    title: "Member for 30 days",
-    body: "Once your payment succeeds, you stay a Green Member for 30 days and every product shows its member price.",
+    title: `Get your ${fee} back`,
+    body: `Once your joining order is delivered, ${refundParts} comes off your next ${refundOrders} orders automatically.`,
   },
 ];
 
 const faqs = [
   [
-    "How is the ₹1,500 calculated?",
-    "On the normal selling price of the items in your cart, before Green Member prices are applied.",
+    "Do I have to become a Green Member?",
+    "No. Anyone can shop at the normal selling price. Green Member is only for people who want member prices and a monthly basket.",
   ],
   [
-    `Is there a minimum order for members?`,
-    `Yes. After Green Member prices, your order total must be at least ${formatInr(siteConfig.commerce.greenMemberMinPayableInr)}.`,
+    `How do I get my ${fee} back?`,
+    `As credit on your next ${refundOrders} orders: ${refundParts}. It starts after your joining order is delivered and shows on each order.`,
   ],
   [
-    "When does my membership start?",
-    "After your order is paid successfully. A failed or cancelled payment does not start membership.",
+    "Is there a minimum for the monthly basket?",
+    `Yes. Your monthly basket must be at least ${formatInr(gm.basketMinInr)} at member prices.`,
   ],
   [
-    "What if my order is refunded?",
-    "If the full order is refunded, the membership earned from that order is cancelled.",
+    "When can I change my basket or delivery date?",
+    "Anytime until 7 days before the delivery date. The first delivery can be 7 days from today at the earliest.",
+  ],
+  [
+    "What if I cancel my joining order?",
+    "Then the membership is cancelled too. If you cancel a later order that used your refund credit, that credit comes back to you.",
   ],
 ] as const;
 
 export default function GreenMemberPage() {
-  const threshold = formatInr(siteConfig.commerce.greenMemberThresholdInr);
-  const minPayable = formatInr(siteConfig.commerce.greenMemberMinPayableInr);
+  const minPayable = formatInr(gm.basketMinInr);
 
   return (
     <div>
@@ -63,13 +70,13 @@ export default function GreenMemberPage() {
               <Leaf className="h-4 w-4" aria-hidden="true" /> U-Turn4Nature Green Member
             </p>
             <h1 className="mt-4 font-heading text-5xl font-light leading-[1.04] sm:text-7xl">
-              Shop once.
+              Member prices.
               <br />
-              Save for 30 days.
+              Your monthly basket.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-cream/85 sm:text-lg">
-              Every product has three prices: MRP, selling price and a special Green Member price. Cross{" "}
-              {threshold} in one order and the member price is yours.
+              Join for {fee} and get the special Green Member price on every product, plus a monthly basket
+              delivered on your date. Your {fee} comes back on your next {refundOrders} orders. Completely optional.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
@@ -97,11 +104,11 @@ export default function GreenMemberPage() {
                   <path d="M12 6 L12 20" stroke="#1F3D2B" strokeWidth="1.2" />
                 </svg>
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-turmeric">Green Member</p>
-                <p className="mt-2 font-heading text-3xl font-light text-cream">30 days of member prices</p>
+                <p className="mt-2 font-heading text-3xl font-light text-cream">Member prices + monthly basket</p>
                 <div className="absolute inset-x-7 bottom-7 flex items-end justify-between">
                   <div>
-                    <p className="text-[11px] uppercase tracking-widest text-cream/60">Unlock with</p>
-                    <p className="font-heading text-2xl text-cream">{threshold} order</p>
+                    <p className="text-[11px] uppercase tracking-widest text-cream/60">Join for</p>
+                    <p className="font-heading text-2xl text-cream">{fee}, refunded</p>
                   </div>
                   <p className="font-heading text-lg text-cream/80">U-Turn4Nature</p>
                 </div>
@@ -122,7 +129,7 @@ export default function GreenMemberPage() {
             {[
               ["MRP", formatInr(75), "The printed price.", "text-earth-muted line-through"],
               ["Selling price", formatInr(65), "What everyone pays.", "text-earth"],
-              ["Green Member price", formatInr(55), `For members, on orders of ${minPayable} or more.`, "text-cream"],
+              ["Green Member price", formatInr(55), "What Green Members pay.", "text-cream"],
             ].map(([label, price, note, cls], i) => (
               <li key={label} className={`rounded-3xl p-6 ${i === 2 ? "bg-forest text-cream" : "bg-surface"}`}>
                 <p className={`text-xs font-semibold uppercase tracking-[0.14em] ${i === 2 ? "text-turmeric" : "text-forest"}`}>
@@ -165,8 +172,8 @@ export default function GreenMemberPage() {
             <div>
               <h2 className="font-heading text-2xl text-earth sm:text-3xl">Members can set a monthly basket</h2>
               <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-earth-muted sm:text-base">
-                Pick a delivery day and your staples. The order is created 7 days before delivery and you pay at
-                checkout. Minimum {minPayable} at member prices.
+                Pick a delivery day and your staples. Edit anytime until 7 days before delivery; the order is
+                created then. Minimum {minPayable} at member prices.
               </p>
             </div>
           </div>

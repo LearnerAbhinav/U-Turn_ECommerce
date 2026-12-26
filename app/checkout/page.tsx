@@ -7,6 +7,8 @@ import { Check, Lock } from "lucide-react";
 import { formatInr } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
+import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
 
 type Done = { orderNumber: string };
 
@@ -61,7 +63,8 @@ function Steps({ current }: { current: 1 | 2 }) {
 
 export default function CheckoutPage() {
   const { cart } = useCart();
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, isMember, membership } = useAuth();
+  const membershipConfig = useMembershipConfig();
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +184,11 @@ export default function CheckoutPage() {
     );
   }
 
-  const total = cart.total || cart.subtotal;
+  const hasMembershipInCart = cart.items.some((i) => i.productId === membershipConfig.productId);
+  // ₹99 refund credit: worked out by the store when the order is placed; shown here as an estimate.
+  const credit = isMember && !hasMembershipInCart ? Math.min(membership?.next_credit ?? 0, cart.total || cart.subtotal) : 0;
+  const creditIndex = (membershipConfig.creditSchedule.length - (membership?.credits_left?.length ?? 0)) + 1;
+  const total = Math.max(0, (cart.total || cart.subtotal) - credit);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8 lg:pb-16">
@@ -250,11 +257,13 @@ export default function CheckoutPage() {
 
         <aside className="h-fit space-y-4 rounded-3xl border border-border-soft bg-surface p-5 sm:p-7 lg:sticky lg:top-28 lg:col-span-5">
           <h2 className="font-heading text-2xl text-earth">Order summary</h2>
+          <GreenMemberOptIn compact />
           <ul className="space-y-2.5 text-sm">
             {cart.items.map((item) => (
               <li key={item.itemKey} className="flex justify-between gap-3">
                 <span className="text-earth">
-                  {item.name} <span className="text-earth-muted">× {item.quantity}</span>
+                  {item.productId === membershipConfig.productId ? "Green Member joining fee" : item.name}{" "}
+                  <span className="text-earth-muted">× {item.quantity}</span>
                 </span>
                 <span className="font-semibold text-earth">{formatInr(item.lineTotal)}</span>
               </li>
@@ -262,6 +271,12 @@ export default function CheckoutPage() {
           </ul>
           <dl className="space-y-2 border-t border-border-soft pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-earth-muted">Subtotal</dt><dd className="font-semibold">{formatInr(cart.subtotal)}</dd></div>
+            {credit > 0 && (
+              <div className="flex justify-between text-forest">
+                <dt>Green Member {formatInr(membership?.fee ?? membershipConfig.fee)} refund ({creditIndex} of {membershipConfig.creditSchedule.length})</dt>
+                <dd className="font-semibold">-{formatInr(credit)}</dd>
+              </div>
+            )}
             <div className="flex justify-between"><dt className="text-earth-muted">Shipping &amp; GST</dt><dd className="text-earth-muted">As per order</dd></div>
           </dl>
           <div className="flex items-baseline justify-between border-t border-border-soft pt-4">

@@ -15,7 +15,7 @@ export function GreenMemberStrip({
   variant = "card",
 }: GreenMemberStripProps) {
   const save = Math.max(0, sellingPrice - greenPrice);
-  const threshold = siteConfig.commerce.greenMemberThresholdInr;
+  const fee = siteConfig.commerce.greenMember.feeInr;
 
   if (variant === "card") {
     return (
@@ -48,8 +48,11 @@ export function GreenMemberStrip({
         )}
       </div>
       <p className="border-t border-cream/15 bg-black/10 px-5 py-2.5 text-xs leading-relaxed text-cream/90">
-        Shop {formatInr(threshold)} or more in one order to become a Green Member
-        and get this price on every product for 30 days.
+        Green Members pay this price. Join for {formatInr(fee)} when you check out (optional), and
+        your {formatInr(fee)} comes back on your next 4 orders.{" "}
+        <a href="/green-member" className="font-semibold underline underline-offset-2">
+          Know more
+        </a>
       </p>
     </div>
   );

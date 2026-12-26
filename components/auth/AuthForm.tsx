@@ -69,7 +69,7 @@ export function AuthForm({ initialMode = "login" }: { initialMode?: "login" | "r
       <p className="mt-1 text-sm text-earth-muted">
         {mode === "login"
           ? "Log in to see your Green Member status and prices."
-          : "Create an account to become a Green Member on your first ₹1,500 order."}
+          : "Create an account to track orders. Becoming a Green Member is optional."}
       </p>
 
       <form onSubmit={onSubmit} className="mt-5 space-y-4" noValidate>

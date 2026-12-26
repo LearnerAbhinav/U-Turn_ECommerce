@@ -1,37 +1,45 @@
-import type { CartState } from "@/lib/cocart/types";
-import { siteConfig } from "@/config/site";
+import type { CartLineItem as CartItem, CartState } from "@/lib/cocart/types";
 
 export interface CartPricingSummary {
-  /** Total at normal selling price (what decides membership eligibility). */
+  /** Total at normal selling price (products only, no membership fee). */
   sellingTotal: number;
-  /** Total at MRP. */
+  /** Total at MRP (products only). */
   mrpTotal: number;
-  /** What the shopper pays for items right now. */
+  /** What the shopper pays for products right now. */
   payableSubtotal: number;
   /** Saved vs MRP on the current cart. */
   savedVsMrp: number;
-  /** Extra saving available/applied because of Green Member prices. */
+  /** Extra saving that Green Member prices give on this cart. */
   greenSaving: number;
-  /** True when selling total meets the Green Member threshold. */
+  /** True when member prices apply: active member, or the ₹99 membership is in the cart. */
   greenUnlocked: boolean;
-  /** Amount of selling-price shopping still needed to unlock green prices. */
-  remainingForGreen: number;
-  threshold: number;
+  /** True when at least one product in the cart has a member price. */
   hasGreenItems: boolean;
+  /** The ₹99 membership line, if the shopper opted in. */
+  membershipItem: CartItem | null;
+  /** Number of product units (excludes the membership). */
+  productCount: number;
 }
 
 export function summarizeCartPricing(
   cart: CartState,
-  isMember = false
+  isMember = false,
+  membershipProductId: number | null = null
 ): CartPricingSummary {
-  const threshold = siteConfig.commerce.greenMemberThresholdInr;
   let sellingTotal = 0;
   let mrpTotal = 0;
   let payable = 0;
   let greenSaving = 0;
   let hasGreenItems = false;
+  let membershipItem: CartItem | null = null;
+  let productCount = 0;
 
   for (const item of cart.items) {
+    if (membershipProductId && item.productId === membershipProductId) {
+      membershipItem = item;
+      continue;
+    }
+    productCount += item.quantity;
     const selling = item.sellingPrice ?? item.unitPrice;
     const mrp = Math.max(item.regularPrice ?? selling, selling);
     sellingTotal += selling * item.quantity;
@@ -43,16 +51,15 @@ export function summarizeCartPricing(
     }
   }
 
-  const greenUnlocked = isMember || sellingTotal >= threshold;
   return {
     sellingTotal,
     mrpTotal,
     payableSubtotal: payable,
     savedVsMrp: Math.max(0, mrpTotal - payable),
     greenSaving,
-    greenUnlocked,
-    remainingForGreen: Math.max(0, threshold - sellingTotal),
-    threshold,
+    greenUnlocked: isMember || membershipItem !== null,
     hasGreenItems,
+    membershipItem,
+    productCount,
   };
 }

@@ -205,7 +205,8 @@ export function AccountView() {
     return <div className="h-48 animate-pulse rounded-3xl border border-border-soft bg-surface" />;
   }
 
-  const threshold = membership?.threshold ?? siteConfig.commerce.greenMemberThresholdInr;
+  const fee = membership?.fee ?? siteConfig.commerce.greenMember.feeInr;
+  const credits = membership?.credits_left ?? [];
 
   return (
     <div className="space-y-6">
@@ -215,48 +216,67 @@ export function AccountView() {
         <p className="text-sm text-earth-muted">{user.email}</p>
       </div>
 
-      {isMember && membership?.expires_at ? (
+      {isMember ? (
         <div className="rounded-3xl bg-forest p-6 text-cream shadow-sm sm:p-8">
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-turmeric">
             <BadgeCheck className="h-4 w-4" aria-hidden="true" /> Green Member
           </p>
-          <p className="mt-2 font-heading text-2xl font-semibold">
-            Member prices are active
-          </p>
-          <p className="mt-1 text-sm text-cream/85">
-            Valid till{" "}
-            {new Date(membership.expires_at).toLocaleDateString("en-IN", {
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}{" "}
-            ({daysLeft(membership.expires_at)} days left). Orders must be at least{" "}
-            {formatInr(membership.min_payable)} at member prices.
-          </p>
-          <Link
-            href="/shop"
-            className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-turmeric px-5 text-sm font-bold text-earth hover:bg-[#e8b32e]"
-          >
-            Shop at member prices
-          </Link>
+          <p className="mt-2 font-heading text-2xl font-semibold">Member prices are active</p>
+          {membership?.expires_at ? (
+            <p className="mt-1 text-sm text-cream/85">
+              Valid till{" "}
+              {new Date(membership.expires_at).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}{" "}
+              ({daysLeft(membership.expires_at)} days left).
+            </p>
+          ) : membership?.since ? (
+            <p className="mt-1 text-sm text-cream/85">
+              Member since {new Date(membership.since).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}.
+            </p>
+          ) : null}
+          <div className="mt-4 rounded-2xl bg-black/15 px-4 py-3 text-sm">
+            {credits.length > 0 ? (
+              <p>
+                <span className="font-semibold text-turmeric">{formatInr(membership?.credit_total ?? 0)}</span> of your{" "}
+                {formatInr(fee)} is still to come back: {credits.map((c) => formatInr(c)).join(" + ")} off your next{" "}
+                {credits.length} {credits.length === 1 ? "order" : "orders"}.
+              </p>
+            ) : membership?.credit_pending ? (
+              <p>Your {formatInr(fee)} refund starts after your joining order is delivered.</p>
+            ) : (
+              <p>Your {formatInr(fee)} joining fee has been fully returned.</p>
+            )}
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              href="/basket"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-turmeric px-5 text-sm font-bold text-earth hover:bg-[#e8b32e]"
+            >
+              Manage monthly basket
+            </Link>
+            <Link
+              href="/shop"
+              className="inline-flex min-h-[44px] items-center rounded-xl border border-cream/40 px-5 text-sm font-semibold text-cream hover:bg-cream/10"
+            >
+              Shop at member prices
+            </Link>
+          </div>
         </div>
       ) : (
         <div className="rounded-3xl bg-forest p-6 text-cream shadow-sm sm:p-8">
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-turmeric">
-            <Leaf className="h-4 w-4" aria-hidden="true" /> Not a Green Member yet
+            <Leaf className="h-4 w-4" aria-hidden="true" /> Green Member (optional)
           </p>
           <p className="mt-2 font-heading text-3xl font-light text-cream">
-            Shop {formatInr(threshold)} to unlock member prices
+            Member prices + your own monthly basket
           </p>
           <p className="mt-1 text-sm text-cream/85">
-            Place an order of {formatInr(threshold)} or more and you stay a Green Member for
-            30 days.
+            Join for {formatInr(fee)} when you check out. Your {formatInr(fee)} comes back on your next 4 orders.
           </p>
           <Link
             href="/green-member"
             className="mt-5 inline-flex min-h-[44px] items-center rounded-xl bg-turmeric px-5 text-sm font-bold text-earth hover:bg-[#e8b32e]"
           >
-            How it works
+            See the benefits
           </Link>
         </div>
       )}

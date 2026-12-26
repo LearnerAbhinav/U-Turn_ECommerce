@@ -254,8 +254,8 @@ export default function ShopPage({
           <h1 className="mt-2 font-heading text-5xl font-light text-earth sm:text-7xl">The Pantry</h1>
         </div>
         <p className="max-w-md text-sm leading-relaxed text-earth-muted sm:text-base">
-          Homemade staples from village self-help groups. Green Member prices show in your cart once you
-          reach {formatInr(siteConfig.commerce.greenMemberThresholdInr)}.
+          Homemade staples from village self-help groups. Green Members get member prices on every product.
+          Join for {formatInr(siteConfig.commerce.greenMember.feeInr)}, and the fee comes back on your next 4 orders.
         </p>
       </div>
 

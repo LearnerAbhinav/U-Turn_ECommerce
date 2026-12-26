@@ -136,7 +136,7 @@ export function BasketPlanner({ catalog }: BasketPlannerProps) {
           <p className="mt-2 max-w-xl font-heading text-2xl font-light sm:text-3xl">
             {!user
               ? "Log in to plan your monthly basket."
-              : "Monthly basket is for Green Members. Shop ₹1,500 or more to unlock member prices for 30 days."}
+              : "Monthly basket is for Green Members. Join for Rs 99 at checkout (your Rs 99 comes back on your next 4 orders)."}
           </p>
         </div>
         <Link

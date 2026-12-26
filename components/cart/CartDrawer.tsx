@@ -9,6 +9,8 @@ import { formatInr } from "@/lib/format";
 import { summarizeCartPricing } from "@/lib/cart-pricing";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useCart } from "./CartProvider";
+import { GreenMemberOptIn } from "@/components/membership/GreenMemberOptIn";
+import { useMembershipConfig } from "@/components/membership/useMembershipConfig";
 
 export function CartDrawer() {
   const {
@@ -24,10 +26,8 @@ export function CartDrawer() {
   } = useCart();
 
   const { isMember } = useAuth();
-  const pricing = summarizeCartPricing(cart, isMember);
-  const minPayable = siteConfig.commerce.greenMemberMinPayableInr;
-  const belowMinimum =
-    pricing.greenUnlocked && pricing.hasGreenItems && pricing.payableSubtotal < minPayable;
+  const membershipConfig = useMembershipConfig();
+  const pricing = summarizeCartPricing(cart, isMember, membershipConfig.productId);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -155,7 +155,9 @@ export function CartDrawer() {
                     <div className="flex min-w-0 flex-1 flex-col justify-between">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          {item.slug ? (
+                          {item.productId === membershipConfig.productId ? (
+                            <p className="text-sm font-semibold text-forest">Green Member joining fee</p>
+                          ) : item.slug ? (
                             <Link
                               href={`/product/${item.slug}`}
                               onClick={closeCart}
@@ -272,38 +274,19 @@ export function CartDrawer() {
                   <span>{formatInr(pricing.savedVsMrp)}</span>
                 </div>
               )}
-              {pricing.hasGreenItems && pricing.greenUnlocked && !belowMinimum && (
+              {isMember && pricing.hasGreenItems && (
                 <p className="rounded-lg bg-forest-soft px-3 py-2 text-xs font-semibold text-forest">
-                  Green Member prices unlocked. Extra {formatInr(pricing.greenSaving)}{" "}
-                  saved on this order.
+                  Green Member prices applied. Extra {formatInr(pricing.greenSaving)} saved on this order.
                 </p>
               )}
-              {belowMinimum && (
-                <p className="rounded-lg bg-turmeric-soft px-3 py-2 text-xs font-semibold text-earth">
-                  Green Member orders need a minimum of {formatInr(minPayable)}. Add{" "}
-                  {formatInr(minPayable - pricing.payableSubtotal)} more to checkout.
-                </p>
-              )}
-              {!belowMinimum && pricing.hasGreenItems && !pricing.greenUnlocked && (
-                <p className="rounded-lg bg-forest-soft px-3 py-2 text-xs font-semibold text-forest">
-                  Add {formatInr(pricing.remainingForGreen)} more to unlock Green Member prices.
-                </p>
-              )}
+              <GreenMemberOptIn compact />
               <p className="text-xs leading-relaxed text-earth-muted">
                 {siteConfig.commerce.checkoutNote}
               </p>
             </div>
 
             <div className="mt-4 flex flex-col gap-2.5">
-              {belowMinimum ? (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center rounded-xl bg-forest/40 px-5 py-3 text-sm font-semibold text-cream"
-                >
-                  Add more items to checkout
-                </button>
-              ) : cart.checkoutUrl ? (
+              {cart.checkoutUrl ? (
                 <a
                   href={cart.checkoutUrl}
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-forest px-5 py-3 text-sm font-semibold text-cream shadow-xs transition-colors hover:bg-forest-hover"

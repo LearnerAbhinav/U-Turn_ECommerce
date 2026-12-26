@@ -4,8 +4,6 @@ import { clearCoCart, getCoCart } from "@/lib/cocart/client";
 import { getCartKeyFromCookie } from "@/lib/cocart/route-helpers";
 import { getSessionToken } from "@/lib/auth/session";
 import { wpUturn } from "@/lib/auth/wp";
-import { getProducts } from "@/lib/woocommerce/client";
-import { siteConfig } from "@/config/site";
 import { clientIp, rateLimit, tooManyRequests } from "@/lib/security/rate-limit";
 
 // One order at a time per cart: a double-click cannot create two orders.
@@ -94,29 +92,7 @@ async function placeOrder(
     return NextResponse.json({ ok: false, message: "Your cart is empty" }, { status: 400 });
   }
 
-  // Server-side Green Member minimum: if member prices were applied, the
-  // payable amount must reach the minimum (same rule the cart page shows).
-  const minPayable = siteConfig.commerce.greenMemberMinPayableInr;
-  const payable = cart.cart.items.reduce((sum, i) => sum + i.lineTotal, 0);
-  if (payable < minPayable) {
-    const ids = Array.from(new Set(cart.cart.items.map((i) => i.productId)));
-    const catalog = await getProducts({ includeIds: ids, perPage: Math.min(100, ids.length) });
-    const byId = new Map(catalog.ok ? catalog.data.map((p) => [p.id, p]) : []);
-    const greenApplied = cart.cart.items.some((i) => {
-      const p = byId.get(i.productId);
-      const selling = p ? (p.salePrice ?? p.regularPrice) : null;
-      return selling != null && i.unitPrice < selling - 0.01;
-    });
-    if (greenApplied) {
-      return NextResponse.json(
-        {
-          ok: false,
-          message: `Green Member orders need a minimum of Rs ${minPayable}. Please add a few more items.`,
-        },
-        { status: 400 }
-      );
-    }
-  }
+  // Green Member prices and the ₹99 refund credit are worked out by the WordPress plugin (v0.4).
 
   const base = (process.env.WC_BASE_URL ?? "").replace(/\/+$/, "");
   const key = process.env.WC_CONSUMER_KEY ?? "";

@@ -161,8 +161,8 @@ function PantryGridSkeleton() {
 }
 
 export default function HomePage() {
-  const threshold = siteConfig.commerce.greenMemberThresholdInr;
-  const minPayable = siteConfig.commerce.greenMemberMinPayableInr;
+  const gm = siteConfig.commerce.greenMember;
+  const refund = gm.creditScheduleInr.map((c) => formatInr(c)).join(" + ");
 
   return (
     <div>
@@ -294,10 +294,13 @@ export default function HomePage() {
           <div className="lg:col-span-6">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-forest">Green Member</p>
             <p className="mt-2 whitespace-nowrap font-heading text-[5rem] font-light leading-none tracking-tight text-forest sm:text-[8rem] lg:text-[8.5rem] xl:text-[9.5rem]">
-              {formatInr(threshold)}
+              {formatInr(gm.feeInr)}
             </p>
             <p className="mt-3 font-heading text-2xl italic text-earth sm:text-3xl">
-              one order. 30 days of member prices.
+              to join. And you get it all back.
+            </p>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-earth-muted sm:text-base">
+              Green Member is optional. Shop normally anytime, or join for member prices and a monthly basket.
             </p>
             <Link
               href="/green-member"
@@ -308,9 +311,9 @@ export default function HomePage() {
           </div>
           <ol className="lg:col-span-6 lg:pt-8">
             {[
-              [`Shop ${formatInr(threshold)} or more`, "Your selling-price total in one order unlocks membership."],
-              ["Member prices for 30 days", "Special prices on every product, shown in your cart."],
-              ["Set a monthly basket", `Pick a delivery date and the staples you want every month. Minimum ${formatInr(minPayable)} at member prices.`],
+              [`Join for ${formatInr(gm.feeInr)} at checkout`, "Tick “Yes, make me a Green Member” in your cart. Member prices apply on that same order."],
+              ["Set your monthly basket", `Pick your staples and a delivery date. Edit anytime until 7 days before delivery. Minimum ${formatInr(gm.basketMinInr)} at member prices.`],
+              [`Get your ${formatInr(gm.feeInr)} back`, `${refund} comes off your next ${gm.creditScheduleInr.length} orders.`],
             ].map(([title, body], i) => (
               <li key={title} className="flex gap-5 border-t border-forest/20 py-6">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-cream">

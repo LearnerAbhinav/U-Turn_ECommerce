@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Check, ChevronRight, ShieldCheck } from "lucide-react";
 import { siteConfig } from "@/config/site";
 import { sanitizeWooHtml, stripHtml } from "@/lib/format";
-import { getProductBySlug, getProducts } from "@/lib/woocommerce/client";
+import { getProductBySlug, getProducts, isMembershipProduct } from "@/lib/woocommerce/client";
 import { CatalogFallback } from "@/components/product/CatalogFallback";
 import { GreenMemberStrip } from "@/components/product/GreenMemberStrip";
 import { ProductCard } from "@/components/product/ProductCard";
@@ -62,6 +62,10 @@ async function ProductDetailContent({
   const product = result.data;
   if (!product) {
     notFound();
+  }
+  // The ₹99 membership is not a shop product: send people to the benefits page.
+  if (isMembershipProduct(product)) {
+    redirect("/green-member");
   }
 
   const relatedResult =

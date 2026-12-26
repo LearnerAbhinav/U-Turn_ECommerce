@@ -289,6 +289,13 @@ export interface ProductQueryOptions {
   order?: "asc" | "desc";
   featured?: boolean;
   includeIds?: number[];
+  sku?: string;
+}
+
+/** The ₹99 Green Member product is sold only through the opt-in, never listed in the shop. */
+export function isMembershipProduct(p: { sku?: string | null; name?: string }): boolean {
+  if (p.sku && p.sku === siteConfig.commerce.greenMember.membershipSku) return true;
+  return /green member (registration|membership)/i.test(p.name ?? "");
 }
 
 async function fetchProductsCached(
@@ -320,6 +327,7 @@ async function fetchProductsCached(
   if (options.includeIds && options.includeIds.length > 0) {
     params.set("include", options.includeIds.join(","));
   }
+  if (options.sku) params.set("sku", options.sku);
 
   if (useV3) {
     params.set("status", "publish");
@@ -385,13 +393,22 @@ export async function getProducts(
       options
     );
     if (result.ok) void rememberProducts(result.data);
+    // Hide the membership product from shop lists, search and bestsellers.
+    if (result.ok && !options.sku && !options.includeIds?.length) {
+      const visible = result.data.filter((p) => !isMembershipProduct(p));
+      const hidden = result.data.length - visible.length;
+      return hidden ? { ...result, data: visible, total: Math.max(0, result.total - hidden) } : result;
+    }
     return result;
   } catch (error) {
     console.warn("[woocommerce] getProducts failed:", error);
     const snap = await productsFromSnapshot(options);
     if (snap) {
       console.warn("[woocommerce] serving products from last-known-good snapshot");
-      return { ok: true, ...snap, source: "unavailable", stale: true };
+      const data = options.sku
+        ? snap.data.filter((p) => p.sku === options.sku)
+        : snap.data.filter((p) => options.includeIds?.length || !isMembershipProduct(p));
+      return { ok: true, ...snap, data, source: "unavailable", stale: true };
     }
     return {
       ok: false,

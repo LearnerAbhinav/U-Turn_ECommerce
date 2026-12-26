@@ -8,10 +8,20 @@ export interface AuthUser {
 
 export interface MembershipInfo {
   is_member: boolean;
+  /** When the member joined the ₹99 plan (ISO), if known. */
+  since?: string | null;
+  /** Only old 30-day memberships expire; the ₹99 plan has no end date. */
   expires_at: string | null;
-  threshold: number;
+  fee?: number;
+  /** ₹99 refund still to come, one entry per upcoming order (e.g. [25, 25, 24]). */
+  credits_left?: number[];
+  credit_total?: number;
+  /** Rupees that will come off the next order. */
+  next_credit?: number;
+  /** Joined, but the ₹99 refund starts after the joining order is delivered. */
+  credit_pending?: boolean;
+  /** Monthly basket minimum at member prices. */
   min_payable: number;
-  duration_days: number;
 }
 
 export interface WpAuthResult {

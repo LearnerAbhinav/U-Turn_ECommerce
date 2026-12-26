@@ -20,7 +20,7 @@ export default function LoginPage() {
             Log in to see your member prices.
           </h2>
           <ul className="mt-6 space-y-3 text-base text-cream/85">
-            <li>· Shop {formatInr(siteConfig.commerce.greenMemberThresholdInr)} once, save for 30 days</li>
+            <li>· Optional Green Member plan: {formatInr(siteConfig.commerce.greenMember.feeInr)}, refunded on your next 4 orders</li>
             <li>· Track your orders</li>
             <li>· Plan a monthly basket</li>
           </ul>

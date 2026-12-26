@@ -26,6 +26,8 @@ interface AddToCartInput {
   id: number;
   quantity?: number;
   variation?: Record<string, string>;
+  /** Open the cart drawer after adding (default true). */
+  openDrawer?: boolean;
 }
 
 interface CartContextValue {
@@ -131,7 +133,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [applyResponse]);
 
   const addItem = useCallback(
-    async ({ id, quantity = 1, variation }: AddToCartInput): Promise<boolean> => {
+    async ({ id, quantity = 1, variation, openDrawer = true }: AddToCartInput): Promise<boolean> => {
       setIsMutating(true);
       setErrorMessage(null);
       setErrorCode(null);
@@ -143,7 +145,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
         const data = (await res.json()) as CartApiResponse;
         applyResponse(data);
-        setIsOpen(true);
+        if (openDrawer) setIsOpen(true);
         return data.ok;
       } catch {
         setErrorMessage("Unable to add item to cart right now.");

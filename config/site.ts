@@ -45,7 +45,7 @@ export const siteConfig = {
     logoUrl: "https://cdn2.clevup.in/378284/LOGOUT2AUG25-1754702859985.jpeg",
     mission:
       "Empowering rural women to build self-sustaining livelihoods through entrepreneurship: people, planet and palate.",
-    announcement: "Shop ₹1,500 or more and become a Green Member: special member prices on every product for 30 days.",
+    announcement: "Become a Green Member for ₹99: member prices on every product, a monthly basket, and your ₹99 back on your next 4 orders.",
     /**
      * TODO: Replace the inline BrandLogo mark in components/layout/BrandLogo.tsx
      * with the official logo asset once finalized.
@@ -413,10 +413,17 @@ export const siteConfig = {
      * without displaying an unverified threshold promise.
      */
     freeShippingThresholdInr: null as number | null,
-    /** Selling-price total needed to unlock Green Member prices (must match plugin UT_GM_QUALIFY_TOTAL). */
-    greenMemberThresholdInr: 1500,
-    /** Minimum payable cart (after green prices) for Green Member orders. Must match plugin UT_GM_MIN_PAYABLE. */
-    greenMemberMinPayableInr: 1400,
+    /**
+     * Green Member plan (must match the uturn-green-member plugin v0.4):
+     * opt in by adding the ₹99 membership product; the ₹99 comes back as credit
+     * on the next 4 orders; monthly basket minimum at member prices.
+     */
+    greenMember: {
+      feeInr: 99,
+      membershipSku: "SKU-0352",
+      creditScheduleInr: [25, 25, 25, 24] as readonly number[],
+      basketMinInr: 1400,
+    },
     checkoutNote:
       "Taxes (GST), shipping rates, Razorpay payments, and order invoices are securely handled at checkout.",
   },
