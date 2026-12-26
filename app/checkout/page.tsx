@@ -62,7 +62,7 @@ function Steps({ current }: { current: 1 | 2 }) {
 }
 
 export default function CheckoutPage() {
-  const { cart } = useCart();
+  const { cart, isLoading: cartLoading } = useCart();
   const { user, isLoading: authLoading, isMember, membership } = useAuth();
   const membershipConfig = useMembershipConfig();
   const router = useRouter();
@@ -131,6 +131,16 @@ export default function CheckoutPage() {
             View my orders
           </Link>
         </div>
+      </div>
+    );
+  }
+
+  // Wait for the cart (and login) to load before deciding anything, so the page never flashes "empty".
+  if ((cartLoading && cart.items.length === 0) || (authLoading && cart.items.length > 0)) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center text-earth-muted" role="status">
+        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-forest/20 border-t-forest" aria-hidden="true" />
+        <p className="mt-4 text-sm">Loading checkout…</p>
       </div>
     );
   }
