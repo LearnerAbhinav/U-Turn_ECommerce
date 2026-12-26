@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Check, Lock } from "lucide-react";
+import { Check, Leaf, Lock } from "lucide-react";
+import { SafeImage } from "@/components/visual/SafeImage";
+import { PantryPack, packKindFor } from "@/components/visual/PantryPack";
 import { formatInr } from "@/lib/format";
 import { useCart } from "@/components/cart/CartProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -30,6 +32,18 @@ function Field({
         {label}
       </label>
       {children}
+    </div>
+  );
+}
+
+function SectionTitle({ n, title, hint }: { n: number; title: string; hint?: string }) {
+  return (
+    <div className="mb-5 flex items-center gap-3">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-bold text-cream">{n}</span>
+      <div>
+        <h2 className="font-heading text-xl leading-tight text-earth sm:text-2xl">{title}</h2>
+        {hint && <p className="text-xs text-earth-muted">{hint}</p>}
+      </div>
     </div>
   );
 }
@@ -200,63 +214,83 @@ export default function CheckoutPage() {
   const creditIndex = (membershipConfig.creditSchedule.length - (membership?.credits_left?.length ?? 0)) + 1;
   const total = Math.max(0, (cart.total || cart.subtotal) - credit);
 
+  const products = cart.items.filter((i) => i.productId !== membershipConfig.productId);
+  const membershipLine = cart.items.find((i) => i.productId === membershipConfig.productId);
+  const productCount = products.reduce((n, i) => n + i.quantity, 0);
+
+  const card = "rounded-3xl border border-border-soft bg-surface p-5 shadow-2xs sm:p-7";
+
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-8 pb-32 sm:px-6 lg:px-8 lg:pb-16">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-32 sm:px-6 lg:px-8 lg:pb-16">
+      {/* Centered header */}
+      <div className="flex flex-col items-center text-center">
         <Steps current={1} />
-        <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest">
-          <Lock className="h-4 w-4" aria-hidden="true" /> Secure checkout
+        <h1 className="mt-6 font-heading text-4xl font-light text-earth sm:text-5xl">Checkout</h1>
+        <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-forest">
+          <Lock className="h-4 w-4" aria-hidden="true" /> Secure checkout · Cash on Delivery
         </p>
       </div>
-      <h1 className="mt-6 font-heading text-4xl font-light text-earth sm:text-5xl">Delivery details</h1>
 
-      <form onSubmit={onSubmit} className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12" noValidate={false}>
-        <div className="space-y-5 rounded-3xl border border-border-soft bg-surface p-5 sm:p-8 lg:col-span-7">
-          <Field id="co-name" label="Full name">
-            <input id="co-name" name="name" required autoComplete="name" className={inputCls} />
-          </Field>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field id="co-phone" label="Mobile number">
-              <input id="co-phone" name="phone" required inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="10-digit mobile number" placeholder="10-digit mobile" className={inputCls} />
-            </Field>
-            <Field id="co-email" label="Email (optional)">
-              <input id="co-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={user.email} className={inputCls} />
-            </Field>
-          </div>
-          <Field id="co-address" label="Address (house, street, area)">
-            <textarea id="co-address" name="address1" required rows={3} autoComplete="street-address" className={inputCls} />
-          </Field>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field id="co-city" label="City">
-              <input id="co-city" name="city" required autoComplete="address-level2" className={inputCls} />
-            </Field>
-            <Field id="co-state" label="State">
-              <input id="co-state" name="state" required autoComplete="address-level1" className={inputCls} />
-            </Field>
-            <div className="col-span-2 sm:col-span-1">
-              <Field id="co-pin" label="Pincode">
-                <input id="co-pin" name="pincode" required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" title="6-digit pincode" className={inputCls} />
+      <form onSubmit={onSubmit} className="mt-10 grid grid-cols-1 items-start gap-6 lg:grid-cols-2 lg:gap-8" noValidate={false}>
+        {/* Left: details */}
+        <div className="space-y-6">
+          <section className={card} aria-labelledby="co-contact">
+            <SectionTitle n={1} title="Contact" hint="We call this number to confirm delivery." />
+            <div className="space-y-5">
+              <Field id="co-name" label="Full name">
+                <input id="co-name" name="name" required autoComplete="name" className={inputCls} />
               </Field>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <Field id="co-phone" label="Mobile number">
+                  <input id="co-phone" name="phone" required inputMode="numeric" autoComplete="tel-national" pattern="[6-9][0-9]{9}" title="10-digit mobile number" placeholder="10-digit mobile" className={inputCls} />
+                </Field>
+                <Field id="co-email" label="Email (optional)">
+                  <input id="co-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" defaultValue={user.email} className={inputCls} />
+                </Field>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <fieldset className="space-y-3 pt-2">
-            <legend className="font-heading text-2xl text-earth">Payment</legend>
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-forest bg-forest-soft p-4">
-              <input type="radio" name="payment" value="cod" defaultChecked className="mt-1 h-5 w-5 accent-[#1f3d2b]" />
-              <span>
-                <span className="block font-semibold text-earth">Cash on Delivery</span>
-                <span className="block text-sm text-earth-muted">Pay in cash when your order arrives.</span>
-              </span>
-            </label>
-            <label className="flex cursor-not-allowed items-start gap-3 rounded-2xl border border-border-soft bg-surface p-4 opacity-60">
-              <input type="radio" name="payment" value="online" disabled className="mt-1 h-5 w-5" />
-              <span>
-                <span className="block font-semibold text-earth">Pay online (UPI, cards, netbanking)</span>
-                <span className="block text-sm text-earth-muted">Coming soon with Razorpay.</span>
-              </span>
-            </label>
-          </fieldset>
+          <section className={card}>
+            <SectionTitle n={2} title="Delivery address" />
+            <div className="space-y-5">
+              <Field id="co-address" label="Address (house, street, area)">
+                <textarea id="co-address" name="address1" required rows={3} autoComplete="street-address" className={inputCls} />
+              </Field>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                <Field id="co-city" label="City">
+                  <input id="co-city" name="city" required autoComplete="address-level2" className={inputCls} />
+                </Field>
+                <Field id="co-state" label="State">
+                  <input id="co-state" name="state" required autoComplete="address-level1" className={inputCls} />
+                </Field>
+                <Field id="co-pin" label="Pincode">
+                  <input id="co-pin" name="pincode" required inputMode="numeric" autoComplete="postal-code" pattern="[0-9]{6}" title="6-digit pincode" className={inputCls} />
+                </Field>
+              </div>
+            </div>
+          </section>
+
+          <section className={card}>
+            <SectionTitle n={3} title="Payment" />
+            <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <legend className="sr-only">Payment method</legend>
+              <label className="flex h-full cursor-pointer items-start gap-3 rounded-2xl border-2 border-forest bg-forest-soft p-4">
+                <input type="radio" name="payment" value="cod" defaultChecked className="mt-1 h-5 w-5 accent-[#1f3d2b]" />
+                <span>
+                  <span className="block font-semibold text-earth">Cash on Delivery</span>
+                  <span className="block text-sm text-earth-muted">Pay when your order arrives.</span>
+                </span>
+              </label>
+              <label className="flex h-full cursor-not-allowed items-start gap-3 rounded-2xl border border-border-soft bg-cream p-4 opacity-60">
+                <input type="radio" name="payment" value="online" disabled className="mt-1 h-5 w-5" />
+                <span>
+                  <span className="block font-semibold text-earth">Pay online</span>
+                  <span className="block text-sm text-earth-muted">UPI and cards, coming soon.</span>
+                </span>
+              </label>
+            </fieldset>
+          </section>
 
           {error && (
             <p role="alert" className="rounded-xl border border-[#a8321f]/40 bg-[#a8321f]/5 px-4 py-3 text-sm font-semibold text-[#a8321f]">
@@ -265,22 +299,66 @@ export default function CheckoutPage() {
           )}
         </div>
 
-        <aside className="h-fit space-y-4 rounded-3xl border border-border-soft bg-surface p-5 sm:p-7 lg:sticky lg:top-28 lg:col-span-5">
-          <h2 className="font-heading text-2xl text-earth">Order summary</h2>
-          <GreenMemberOptIn compact />
-          <ul className="space-y-2.5 text-sm">
-            {cart.items.map((item) => (
-              <li key={item.itemKey} className="flex justify-between gap-3">
-                <span className="text-earth">
-                  {item.productId === membershipConfig.productId ? "Green Member joining fee" : item.name}{" "}
-                  <span className="text-earth-muted">× {item.quantity}</span>
-                </span>
-                <span className="font-semibold text-earth">{formatInr(item.lineTotal)}</span>
+        {/* Right: summary */}
+        <aside className={`${card} space-y-5 lg:sticky lg:top-28`}>
+          <div className="flex items-center justify-between">
+            <h2 className="font-heading text-xl text-earth sm:text-2xl">Order summary</h2>
+            <span className="rounded-full bg-cream-deep px-3 py-1 text-xs font-semibold text-earth-muted">
+              {productCount} {productCount === 1 ? "item" : "items"}
+            </span>
+          </div>
+
+          <ul className="divide-y divide-border-soft">
+            {products.map((item) => {
+              const size = Object.values(item.variation ?? {}).filter(Boolean).join(" · ");
+              return (
+                <li key={item.itemKey} className="flex items-center gap-4 py-3 first:pt-0">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-border-soft bg-cream-deep">
+                    {item.image ? (
+                      <SafeImage
+                        src={item.image}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                        fallback={<PantryPack kind={packKindFor(item.name)} className="h-full w-full p-1.5" shadow={false} />}
+                      />
+                    ) : (
+                      <PantryPack kind={packKindFor(item.name)} className="h-full w-full p-1.5" shadow={false} />
+                    )}
+                    <span className="absolute -top-0 right-0 flex h-5 min-w-5 items-center justify-center rounded-bl-lg bg-forest px-1 text-[11px] font-bold text-cream">
+                      {item.quantity}
+                    </span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 text-sm font-semibold text-earth">{item.name}</p>
+                    <p className="text-xs text-earth-muted">
+                      {size ? `${size} · ` : ""}
+                      {formatInr(item.unitPrice)} each
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-earth">{formatInr(item.lineTotal)}</p>
+                </li>
+              );
+            })}
+            {membershipLine && (
+              <li className="flex items-center gap-4 py-3">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-leaf-soft text-leaf">
+                  <Leaf className="h-7 w-7" aria-hidden="true" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-earth">Green Member joining fee</p>
+                  <p className="text-xs text-earth-muted">Comes back over your next {membershipConfig.creditSchedule.length} orders</p>
+                </div>
+                <p className="shrink-0 text-sm font-bold text-earth">{formatInr(membershipLine.lineTotal)}</p>
               </li>
-            ))}
+            )}
           </ul>
-          <dl className="space-y-2 border-t border-border-soft pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-earth-muted">Subtotal</dt><dd className="font-semibold">{formatInr(cart.subtotal)}</dd></div>
+
+          <GreenMemberOptIn compact />
+
+          <dl className="space-y-2.5 border-t border-border-soft pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-earth-muted">Subtotal</dt><dd className="font-semibold text-earth">{formatInr(cart.subtotal)}</dd></div>
             {credit > 0 && (
               <div className="flex justify-between text-forest">
                 <dt>Green Member {formatInr(membership?.fee ?? membershipConfig.fee)} refund ({creditIndex} of {membershipConfig.creditSchedule.length})</dt>
@@ -300,7 +378,7 @@ export default function CheckoutPage() {
           >
             {submitting ? "Placing order..." : "Place order (Cash on Delivery)"}
           </button>
-          <p className="text-xs leading-relaxed text-earth-muted">
+          <p className="text-center text-xs leading-relaxed text-earth-muted">
             By placing this order you agree to our{" "}
             <Link href="/policies/terms" className="underline">Terms</Link> and{" "}
             <Link href="/policies/refund" className="underline">Refund Policy</Link>.
